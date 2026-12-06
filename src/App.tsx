@@ -41,11 +41,10 @@ import {
   CODFIT_ACCESSORIES_IMAGES,
   CODFIT_SHIRTS_TEES_IMAGES,
 } from './data/catalog.ts';
-import { CinematicIntro } from './components/CinematicIntro.tsx';
+import { CinematicIntro, hasPlayedCinematicIntro } from './components/CinematicIntro.tsx';
 import { CustomCursor } from './components/CustomCursor.tsx';
 import { LuxuryImage } from './components/LuxuryImage.tsx';
 import { NavbarMegaMenu, ActiveView } from './components/NavbarMegaMenu.tsx';
-import { ThreeLuxuryStudio, StudioModelMode } from './components/ThreeLuxuryStudio.tsx';
 import { ProductDetailModal } from './components/ProductDetailModal.tsx';
 import { CartCheckoutModal } from './components/CartCheckoutModal.tsx';
 import { CustomerAccountView } from './components/CustomerAccountView.tsx';
@@ -60,7 +59,7 @@ import { useCodfitAnimations } from './hooks/useCodfitAnimations.ts';
 
 export default function App() {
   const appRootRef = useRef<HTMLDivElement>(null);
-  const [introFinished, setIntroFinished] = useState(false);
+  const [introFinished, setIntroFinished] = useState<boolean>(() => hasPlayedCinematicIntro());
   const [activeView, setActiveView] = useState<ActiveView>('home');
   const [routeTransitioning, setRouteTransitioning] = useState(false);
   const [transitionLabel, setTransitionLabel] = useState('CODFIT');
@@ -228,9 +227,8 @@ export default function App() {
       home: 'HOME · DROP 01',
       catalog: 'CATALOGUE ARCHIVE',
       story: 'FIELD NOTES',
-      studio3d: '3D STUDIO',
       account: 'CLIENT ACCOUNT',
-      admin: 'ATELIER ADMIN',
+      admin: 'STORE ADMIN',
     };
     setTransitionLabel(label || viewLabels[view] || 'CODFIT');
     setRouteTransitioning(true);
@@ -332,10 +330,10 @@ export default function App() {
     }
     const fallbackOrder: Order = {
       id: `ord-${Date.now()}`,
-      orderNumber: `MV-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      orderNumber: `CF-2026-${Math.floor(1000 + Math.random() * 9000)}`,
       ...payload,
       status: 'Confirmed',
-      trackingNumber: `BLUEDART-LUX-${Math.floor(1000000 + Math.random() * 8999999)}`,
+      trackingNumber: `BLUEDART-CF-${Math.floor(1000000 + Math.random() * 8999999)}`,
       createdAt: new Date().toISOString().split('T')[0],
       estimatedDelivery: new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0],
     };
@@ -361,7 +359,7 @@ export default function App() {
         setSelectedProduct((prev) =>
           prev && prev.id === productId ? { ...prev, reviews: [createdRev, ...prev.reviews] } : prev
         );
-        showToast('Client Impression Published');
+        showToast('Review Published');
         return;
       }
     } catch {
@@ -386,7 +384,7 @@ export default function App() {
       ...prev,
     ]);
     setNewsletterEmail('');
-    setNewsletterStatus('Welcome to the Maison Vance Private Dispatch.');
+    setNewsletterStatus('Welcome to CODFIT Early Access.');
   };
 
   const activeBanner = banners.find((b) => b.active);
@@ -516,7 +514,10 @@ export default function App() {
             >
               {/* Mobile & Tablet Top Editorial Masthead — Fills Upper Studio Space Like a Fashion Lookbook Cover */}
               <div className="w-full md:hidden px-6 pt-8 pb-3 flex flex-col gap-5 z-10">
-                <div className="flex items-start justify-between border-b border-[#0B0B0B]/15 pb-3.5">
+                <div
+                  data-hero-masthead
+                  className="flex items-start justify-between border-b border-[#0B0B0B]/15 pb-3.5 will-change-transform"
+                >
                   <div className="space-y-0.5">
                     <div className="font-mono-tabular text-[11px] font-bold tracking-[0.26em] uppercase text-[#0B0B0B]">
                       CODFIT® ATELIER
@@ -536,7 +537,10 @@ export default function App() {
                 </div>
 
                 {/* Editorial Sub-Index Bar */}
-                <div className="flex items-center justify-between font-mono-tabular text-[9px] tracking-[0.2em] uppercase text-[#0B0B0B]/70">
+                <div
+                  data-hero-subindex
+                  className="flex items-center justify-between font-mono-tabular text-[9px] tracking-[0.2em] uppercase text-[#0B0B0B]/70 will-change-transform"
+                >
                   <button
                     type="button"
                     onClick={() => handleSelectCategoryFromNav('Clothing')}
@@ -596,6 +600,7 @@ export default function App() {
                   {/* Interactive Center Model Hotspot -> Drop 01 */}
                   <button
                     type="button"
+                    data-hero-hotspot
                     data-cursor="product"
                     aria-label="Explore CODFIT FW/2026 Contemporary Menswear Drop"
                     onClick={() => {
@@ -612,6 +617,7 @@ export default function App() {
                   {/* Interactive Bottom-Left Hotspot ("CONTEMPORARY MENSWEAR") */}
                   <button
                     type="button"
+                    data-hero-hotspot
                     aria-label="Shop Contemporary Menswear Drop 01"
                     onClick={() => {
                       const el = document.getElementById('shirts-tees-drop-section');
@@ -627,6 +633,7 @@ export default function App() {
                   {/* Interactive Bottom-Right Hotspot ("FW/2026 NEW COLLECTION") */}
                   <button
                     type="button"
+                    data-hero-hotspot
                     aria-label="View FW/2026 New Collection"
                     onClick={() => handleSelectCategoryFromNav('All', undefined, 'New Arrivals')}
                     className="absolute right-[4.5%] bottom-[6%] w-[24%] h-[18%] cursor-pointer bg-transparent focus:outline-none"
@@ -1356,7 +1363,7 @@ export default function App() {
                           data-gsap-paragraph
                           className="text-sm sm:text-[15px] text-[#0B0B0B]/80 max-w-xl leading-relaxed"
                         >
-                          Anti-tarnish 316L steel snake chains, Pavé &amp; Ruby Gothic Crosses, Emerald 4-Point Stars, Mother-of-Pearl medallions, 41mm horology &amp; daily carry.
+                          Anti-tarnish 316L steel snake chains, Pavé &amp; Ruby Gothic Crosses, Emerald 4-Point Stars, and Mother-of-Pearl medallions.
                         </p>
                       </div>
 
@@ -1837,7 +1844,7 @@ export default function App() {
                   );
                 })()}
 
-                {/* Centered Outlined "FOLLOW @CODFIT._ ↗" Button + Admin Instagram Extractor Shortcut */}
+                {/* Centered Outlined "FOLLOW @CODFIT._ ↗" Button */}
                 <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
                   <a
                     href={CODFIT_BRAND.instagramUrl}
@@ -1848,15 +1855,6 @@ export default function App() {
                     <span>FOLLOW {CODFIT_BRAND.handle}</span>
                     <span>↗</span>
                   </a>
-
-                  <button
-                    type="button"
-                    onClick={() => navigateToView('admin', 'ATELIER ADMIN')}
-                    className="inline-flex items-center justify-between gap-4 px-6 py-4 border border-[#0B0B0B]/30 text-[#0B0B0B]/80 font-mono-tabular text-[11px] tracking-[0.16em] uppercase hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors cursor-pointer"
-                  >
-                    <span>EXTRACT NEW INSTAGRAM DROP</span>
-                    <span>+</span>
-                  </button>
                 </div>
               </div>
             </section>
@@ -2123,34 +2121,6 @@ export default function App() {
                 </div>
               )}
             </div>
-          </div>
-        )}
-
-        {/* =================================================================== */}
-        {/* STANDALONE 3D ATELIER VIEW                                          */}
-        {/* =================================================================== */}
-        {activeView === 'studio3d' && (
-          <div className="max-w-[1440px] mx-auto px-6 lg:px-12 py-12 space-y-8">
-            <div className="border-b border-white/15 pb-6">
-              <div className="font-mono-tabular text-xs tracking-[0.24em] uppercase text-[#BDBDBD]">
-                CODFIT ({CODFIT_BRAND.handle}) SPATIAL ENGINEERING
-              </div>
-              <h1 className="font-display-cutline text-4xl lg:text-5xl text-white uppercase tracking-[-0.03em] mt-2">
-                INTERACTIVE 3D OBJECT &amp; EYEWEAR STUDIO
-              </h1>
-            </div>
-            <ThreeLuxuryStudio
-              initialModel="sunglasses"
-              onSelectProductByModel={(mode: StudioModelMode) => {
-                const target =
-                  mode === 'sunglasses'
-                    ? products.find((p) => p.id === 'cf-sg-001')
-                    : mode === 'watch'
-                    ? products.find((p) => p.id === 'cf-ac-001')
-                    : products.find((p) => p.id === 'cf-cl-001');
-                if (target) handleOpenProduct(target);
-              }}
-            />
           </div>
         )}
 
@@ -2537,16 +2507,7 @@ export default function App() {
                 <li>
                   <button
                     type="button"
-                    onClick={() => navigateToView('studio3d', '3D STUDIO')}
-                    className="hover-underline-anim hover:text-[#BDBDBD] transition-colors cursor-pointer"
-                  >
-                    3D Studio
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigateToView('admin', 'ATELIER ADMIN')}
+                    onClick={() => navigateToView('admin', 'STORE ADMIN')}
                     className="hover-underline-anim hover:text-[#BDBDBD] transition-colors cursor-pointer"
                   >
                     Stores &amp; Admin
@@ -2697,35 +2658,35 @@ export default function App() {
         onPlaceOrder={handlePlaceOrder}
       />
 
-      {/* WhatsApp & Private Client Concierge Modal */}
+      {/* WhatsApp & CODFIT Support Modal */}
       {conciergeModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-[#0B0B0B] border border-white/25 p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
                 <div className="text-[11px] tracking-[0.22em] uppercase text-[#BDBDBD]">
-                  DIRECT WHATSAPP & SALON DESK
+                  CODFIT ({CODFIT_BRAND.handle}) SUPPORT
                 </div>
-                <h3 className="font-serif-luxury text-2xl text-white">
-                  Private Client Concierge
+                <h3 className="font-display-cutline text-xl text-white uppercase tracking-[-0.02em] mt-1">
+                  Direct WhatsApp Support
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setConciergeModalOpen(false)}
-                className="p-1.5 text-[#BDBDBD] hover:text-white"
+                className="p-1.5 text-[#BDBDBD] hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-xs text-[#E8E8E8] leading-relaxed">
-              Connect directly with our Mumbai & Milan bespoke stylists for private measurements, home trunk shows, or horology inquiries.
+              Message the CODFIT team directly for sizing questions, order assistance, or restock updates on shirts, graphic tees, eyewear, and 316L steel chains.
             </p>
             <textarea
               rows={3}
               value={conciergeNote}
               onChange={(e) => setConciergeNote(e.target.value)}
-              placeholder="Enter your styling inquiry or preferred appointment time..."
+              placeholder="Enter your sizing question or order inquiry..."
               className="w-full bg-[#181818] border border-white/20 p-3 text-xs text-white"
             />
             <div className="flex justify-end gap-2">
@@ -2734,27 +2695,16 @@ export default function App() {
                 onClick={() => {
                   setConciergeModalOpen(false);
                   setConciergeNote('');
-                  showToast('Concierge Dispatch Sent — A Stylist Will Reach Out Shortly');
+                  showToast('Message Sent to CODFIT Support');
                 }}
-                className="px-5 py-2.5 bg-white text-[#050505] text-xs font-semibold tracking-[0.2em] uppercase"
+                className="px-5 py-2.5 bg-white text-[#050505] text-xs font-semibold tracking-[0.2em] uppercase cursor-pointer"
               >
-                Dispatch to WhatsApp Concierge
+                Send Message
               </button>
             </div>
           </div>
         </div>
       )}
-
-      {/* Discreet Floating WhatsApp Concierge Button */}
-      <button
-        type="button"
-        onClick={() => setConciergeModalOpen(true)}
-        title="Private Client WhatsApp Concierge"
-        className="fixed bottom-6 right-6 z-30 flex items-center gap-2 px-4 py-2.5 bg-[#0B0B0B] border border-white/30 text-white text-xs tracking-[0.18em] uppercase hover:bg-white hover:text-[#050505] transition-colors shadow-2xl"
-      >
-        <MessageSquare className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">Concierge</span>
-      </button>
 
       {/* Luxury Toast Notification */}
       <AnimatePresence>

@@ -27,84 +27,13 @@ export function useCodfitAnimations({
 
     const ctx = gsap.context(() => {
       // ------------------------------------------------------------------
-      // 1. HERO ENTRANCE TIMELINE + LAYERED MOUSE PARALLAX
+      // 1. HERO SCROLL INDICATOR LOOP + LAYERED MOUSE PARALLAX
+      //    (Initial hero entrance is choreographed once per session by CinematicIntro)
       // ------------------------------------------------------------------
       const heroEl = root.querySelector<HTMLElement>('#hero-section');
       if (heroEl && activeView === 'home' && introFinished) {
-        const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
-
-        const cornerMarks = heroEl.querySelectorAll('[data-hero-frame]');
-        const heroVisual = heroEl.querySelector<HTMLElement>('[data-hero-visual]');
-        const kicker = heroEl.querySelector('[data-hero-kicker]');
-        const heroWords = heroEl.querySelectorAll('[data-split-word="hero"]');
-        const leftCaption = heroEl.querySelector('[data-hero-left]');
-        const rightCaption = heroEl.querySelector('[data-hero-right]');
-        const ctas = heroEl.querySelectorAll('[data-hero-cta]');
         const scrollInd = heroEl.querySelector('[data-hero-scroll]');
-
-        if (heroVisual) {
-          tl.fromTo(
-            heroVisual,
-            { opacity: 0, scale: 1.06, y: 20 },
-            { opacity: 1, scale: 1, y: 0, duration: 1.05, ease: 'power4.out' },
-            0
-          );
-        }
-        if (cornerMarks.length) {
-          tl.fromTo(
-            cornerMarks,
-            { opacity: 0, scale: 0.9 },
-            { opacity: 1, scale: 1, duration: 0.65, stagger: 0.05 },
-            0
-          );
-        }
-        if (kicker) {
-          tl.fromTo(
-            kicker,
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.65 },
-            0.12
-          );
-        }
-        if (heroWords.length) {
-          tl.fromTo(
-            heroWords,
-            { yPercent: 112, opacity: 0 },
-            { yPercent: 0, opacity: 1, duration: 0.95, stagger: 0.1 },
-            0.22
-          );
-        }
-        if (leftCaption) {
-          tl.fromTo(
-            leftCaption,
-            { x: -28, opacity: 0 },
-            { x: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
-            0.52
-          );
-        }
-        if (rightCaption) {
-          tl.fromTo(
-            rightCaption,
-            { x: 28, opacity: 0 },
-            { x: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
-            0.56
-          );
-        }
-        if (ctas.length) {
-          tl.fromTo(
-            ctas,
-            { y: 20, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.7, stagger: 0.1, ease: 'power3.out' },
-            0.66
-          );
-        }
         if (scrollInd) {
-          tl.fromTo(
-            scrollInd,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.6 },
-            0.6
-          );
           const bar = scrollInd.querySelector('[data-hero-scroll-bar]');
           if (bar) {
             gsap.to(bar, {
@@ -114,7 +43,7 @@ export function useCodfitAnimations({
               repeat: -1,
               yoyo: true,
               ease: 'sine.inOut',
-              delay: 0.9,
+              delay: 0.2,
             });
           }
         }

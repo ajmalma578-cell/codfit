@@ -4,7 +4,6 @@ import {
   Heart,
   ShoppingBag,
   ZoomIn,
-  Box,
   Check,
   Truck,
   ShieldCheck,
@@ -14,7 +13,6 @@ import {
 } from 'lucide-react';
 import { Product } from '../types.ts';
 import { LuxuryImage } from './LuxuryImage.tsx';
-import { ThreeLuxuryStudio, StudioModelMode } from './ThreeLuxuryStudio.tsx';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -44,9 +42,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
-  const [show3DMode, setShow3DMode] = useState(false);
   const [selectedSize, setSelectedSize] = useState(product.sizes[0] || 'Standard');
-  const [selectedColor, setSelectedColor] = useState(product.colors[0]?.name || 'Pure Obsidian');
+  const [selectedColor, setSelectedColor] = useState(product.colors[0]?.name || 'Standard');
   const [quantity, setQuantity] = useState(1);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
 
@@ -106,7 +103,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       setPinStatus({
         checked: true,
         serviceable: true,
-        deliveryTier: 'White-Glove Air Courier',
+        deliveryTier: 'CODFIT Express Courier',
         estimatedDate: 'Within 3-4 Business Days',
       });
     }
@@ -119,9 +116,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     try {
       await onAddReview(product.id, {
         author: reviewAuthor,
-        roleOrCity: reviewCity || 'Mumbai · Private Client',
+        roleOrCity: reviewCity || 'Kochi · Verified Buyer',
         rating: reviewRating,
-        title: reviewTitle || 'Uncompromising Luxury',
+        title: reviewTitle || 'Great CODFIT Fit & Quality',
         comment: reviewComment,
       });
       setReviewAuthor('');
@@ -132,13 +129,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       setSubmittingReview(false);
     }
   };
-
-  const studioMode: StudioModelMode =
-    product.threeDModelType === 'watch'
-      ? 'watch'
-      : product.department === 'Sunglasses' || product.threeDModelType === 'sunglasses'
-      ? 'sunglasses'
-      : 'sculpture';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/90 overflow-y-auto">
@@ -164,105 +154,75 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
         {/* Main 2-Column Contiguous Purchase Module */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 px-4 sm:px-6 lg:px-12 py-6 sm:py-10 items-start">
-          {/* Left Column: Multi-Angle Gallery + Interactive Zoom + 3D Toggle */}
+          {/* Left Column: Multi-Angle Gallery + Interactive Zoom */}
           <div className="lg:col-span-7 space-y-3 sm:space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShow3DMode(false)}
-                  className={`px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs tracking-[0.15em] sm:tracking-[0.18em] uppercase transition-colors cursor-pointer ${
-                    !show3DMode
-                      ? 'bg-white text-[#050505] font-medium'
-                      : 'bg-[#181818] text-[#BDBDBD] hover:text-white'
-                  }`}
-                >
-                  Gallery
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShow3DMode(true)}
-                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs tracking-[0.15em] sm:tracking-[0.18em] uppercase transition-colors cursor-pointer ${
-                    show3DMode
-                      ? 'bg-white text-[#050505] font-medium'
-                      : 'bg-[#181818] text-[#BDBDBD] hover:text-white'
-                  }`}
-                >
-                  <Box className="w-3.5 h-3.5 shrink-0" />
-                  <span>360° 3D View</span>
-                </button>
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-mono-tabular text-[10px] sm:text-xs tracking-[0.16em] uppercase text-[#BDBDBD]">
+                PRODUCT GALLERY · {images.length} ANGLES
               </div>
 
-              {!show3DMode && (
-                <button
-                  type="button"
-                  onClick={() => setIsZoomed((prev) => !prev)}
-                  className="flex items-center gap-1.5 text-[10px] sm:text-xs tracking-[0.15em] uppercase text-[#BDBDBD] hover:text-white transition-colors cursor-pointer"
-                >
-                  <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  <span>{isZoomed ? 'Reset Zoom' : 'Macro Zoom'}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setIsZoomed((prev) => !prev)}
+                className="flex items-center gap-1.5 text-[10px] sm:text-xs tracking-[0.15em] uppercase text-[#BDBDBD] hover:text-white transition-colors cursor-pointer"
+              >
+                <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span>{isZoomed ? 'Reset Zoom' : 'Zoom Image'}</span>
+              </button>
             </div>
 
-            {show3DMode ? (
-              <ThreeLuxuryStudio initialModel={studioMode} compact />
-            ) : (
-              <div
-                onClick={() => setIsZoomed((prev) => !prev)}
-                className="relative aspect-[4/4.2] sm:aspect-[4/3] w-full bg-[#181818] border border-white/10 overflow-hidden cursor-zoom-in"
-              >
-                <LuxuryImage
-                  src={images[activeImageIndex] || product.primaryImage}
-                  alt={product.name}
-                  className={`w-full h-full object-cover ${
-                    product.department === 'Clothing' ? 'object-top' : 'object-center'
-                  } transition-transform duration-500 ${
-                    isTrueColorProduct ? '' : 'grayscale contrast-125'
-                  } ${isZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'}`}
-                />
-              </div>
-            )}
+            <div
+              onClick={() => setIsZoomed((prev) => !prev)}
+              className="relative aspect-[4/4.2] sm:aspect-[4/3] w-full bg-[#181818] border border-white/10 overflow-hidden cursor-zoom-in"
+            >
+              <LuxuryImage
+                src={images[activeImageIndex] || product.primaryImage}
+                alt={product.name}
+                className={`w-full h-full object-cover ${
+                  product.department === 'Clothing' ? 'object-top' : 'object-center'
+                } transition-transform duration-500 ${
+                  isTrueColorProduct ? '' : 'grayscale contrast-125'
+                } ${isZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'}`}
+              />
+            </div>
 
             {/* Angle Thumbnails */}
-            {!show3DMode && (
-              <div className="grid grid-cols-4 gap-2 sm:gap-3">
-                {images.map((imgUrl, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setActiveImageIndex(idx);
-                      setIsZoomed(false);
-                    }}
-                    className={`aspect-[4/3] overflow-hidden border transition-all cursor-pointer ${
-                      activeImageIndex === idx
-                        ? 'border-white opacity-100'
-                        : 'border-white/15 opacity-60 hover:opacity-100'
+            <div className="grid grid-cols-4 gap-2 sm:gap-3">
+              {images.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setActiveImageIndex(idx);
+                    setIsZoomed(false);
+                  }}
+                  className={`aspect-[4/3] overflow-hidden border transition-all cursor-pointer ${
+                    activeImageIndex === idx
+                      ? 'border-white opacity-100'
+                      : 'border-white/15 opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <LuxuryImage
+                    src={imgUrl}
+                    alt={`${product.name} angle ${idx + 1}`}
+                    className={`w-full h-full object-cover ${
+                      product.department === 'Clothing' ? 'object-top' : 'object-center'
+                    } ${
+                      isTrueColorProduct || imgUrl.includes('/assets/aistudio/') ? '' : 'grayscale'
                     }`}
-                  >
-                    <LuxuryImage
-                      src={imgUrl}
-                      alt={`${product.name} angle ${idx + 1}`}
-                      className={`w-full h-full object-cover ${
-                        product.department === 'Clothing' ? 'object-top' : 'object-center'
-                      } ${
-                        isTrueColorProduct || imgUrl.includes('/assets/aistudio/') ? '' : 'grayscale'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
+                  />
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Right Column: Contiguous Purchase Module */}
+          {/* Right Column: Purchase Module */}
           <div className="lg:col-span-5 bg-[#0B0B0B] border border-white/15 p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6">
             <div>
               <div className="text-[11px] sm:text-xs tracking-[0.18em] sm:tracking-[0.22em] uppercase text-[#BDBDBD]">
-                {product.collection} · {product.stock > 0 ? `${product.stock} Pieces in Atelier` : 'Out of Stock'}
+                {product.collection} · {product.stock > 0 ? 'In Stock' : 'Out of Stock'}
               </div>
-              <h1 className="font-serif-luxury text-2xl sm:text-3xl lg:text-4xl text-white mt-2 leading-tight">
+              <h1 className="font-display-cutline text-xl sm:text-2xl lg:text-3xl text-white uppercase tracking-[-0.02em] mt-2 leading-tight">
                 {product.name}
               </h1>
               <p className="text-xs text-[#BDBDBD] mt-2 leading-relaxed">{product.subtitle}</p>
@@ -274,14 +234,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 ₹{effectivePrice.toLocaleString('en-IN')}
               </span>
               {product.discountPriceINR && (
-                <>
-                  <span className="font-mono-tabular text-sm text-[#BDBDBD] line-through">
-                    ₹{product.priceINR.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-[10px] sm:text-xs tracking-[0.16em] uppercase text-[#E8E8E8]">
-                    Private Client Privilege
-                  </span>
-                </>
+                <span className="font-mono-tabular text-sm text-[#BDBDBD] line-through">
+                  ₹{product.priceINR.toLocaleString('en-IN')}
+                </span>
               )}
             </div>
 
@@ -290,7 +245,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             {/* Colour Selection */}
             <div className="space-y-2.5">
               <div className="text-[11px] sm:text-xs tracking-[0.16em] uppercase text-[#BDBDBD]">
-                Colour / Finish: <span className="text-white">{selectedColor}</span>
+                Colour: <span className="text-white">{selectedColor}</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {product.colors.map((c) => (
@@ -318,7 +273,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] sm:text-xs tracking-[0.16em] uppercase text-[#BDBDBD]">
-                  Select Size / Dimension
+                  Select Size
                 </span>
                 <button
                   type="button"
@@ -349,7 +304,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {showSizeGuide && (
                 <div className="p-3.5 sm:p-4 bg-[#181818] border border-white/15 text-xs text-[#E8E8E8] space-y-2 mt-2">
                   <div className="font-semibold uppercase tracking-[0.16em] text-white">
-                    {isSunglasses ? 'CODFIT Eyewear Frame Dimensions' : 'CODFIT Fit Architecture'}
+                    {isSunglasses ? 'CODFIT Eyewear Frame Dimensions' : 'CODFIT Size Guide'}
                   </div>
                   <p className="text-[#BDBDBD] leading-relaxed">
                     {isSunglasses
@@ -411,14 +366,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 onClick={() => onAddToCart(product.id, selectedSize, selectedColor, quantity, true)}
                 className="w-full py-3 px-4 border border-white text-white text-[11px] sm:text-xs font-medium tracking-[0.18em] sm:tracking-[0.22em] uppercase hover:bg-white hover:text-[#050505] transition-colors cursor-pointer"
               >
-                Acquire Immediately (Express Checkout)
+                Buy Now (Express Checkout)
               </button>
             </div>
 
             {/* Delivery PIN Code Serviceability Checker */}
             <div className="pt-4 border-t border-white/10 space-y-2.5">
-              <label className="block text-[10px] sm:text-[11px] tracking-[0.16em] sm:tracking-[0.2em] uppercase text-[#BDBDBD]">
-                White-Glove Courier Serviceability (Indian PIN Code)
+              <label className="block text-[10px] sm:text-[11px] tracking-[0.16em] uppercase text-[#BDBDBD]">
+                Check Delivery Serviceability (PIN Code)
               </label>
               <form onSubmit={handleCheckPinCode} className="flex gap-2">
                 <input
@@ -426,14 +381,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   maxLength={6}
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value)}
-                  placeholder="Enter 6-digit PIN (e.g. 400026)"
+                  placeholder="Enter 6-digit PIN"
                   className="flex-1 min-w-0 bg-[#181818] border border-white/20 px-3 py-2 text-xs text-white placeholder-[#BDBDBD]/60 focus:outline-none focus:border-white font-mono-tabular"
                 />
                 <button
                   type="submit"
                   className="px-3.5 py-2 bg-[#181818] border border-white/30 text-[11px] tracking-[0.16em] uppercase text-white hover:bg-white hover:text-[#050505] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Verify PIN
+                  Check
                 </button>
               </form>
               {pinStatus && (
@@ -442,7 +397,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <>
                       <Check className="w-4 h-4 text-white shrink-0 mt-0.5" />
                       <span>
-                        {pinStatus.deliveryTier} · Est. Arrival: <strong>{pinStatus.estimatedDate}</strong> (COD &amp; Insured Delivery Available)
+                        Est. Delivery: <strong>{pinStatus.estimatedDate}</strong> (COD &amp; Express Shipping Available)
                       </span>
                     </>
                   ) : (
@@ -452,20 +407,17 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
             </div>
 
-            {/* Technical & Sartorial Specifications */}
+            {/* Specifications */}
             <div className="pt-4 border-t border-white/10 space-y-3 text-xs">
               <div className="tracking-[0.18em] uppercase text-white font-semibold">
-                Atelier Specifications &amp; Provenance
+                Product Details
               </div>
               <div className="grid grid-cols-1 gap-2 text-[#BDBDBD] leading-relaxed">
                 <div>
                   <span className="text-white">Material:</span> {product.specs.fabricOrMaterial}
                 </div>
                 <div>
-                  <span className="text-white">Provenance:</span> {product.specs.origin}
-                </div>
-                <div>
-                  <span className="text-white">Proportions:</span> {product.specs.fitOrDimensions}
+                  <span className="text-white">Fit / Dimensions:</span> {product.specs.fitOrDimensions}
                 </div>
                 {product.specs.frameColour && (
                   <div>
@@ -474,31 +426,26 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 )}
                 {product.specs.uvProtection && (
                   <div>
-                    <span className="text-white">Optical Protection:</span> {product.specs.uvProtection} · {product.specs.polarization}
-                  </div>
-                )}
-                {product.specs.movementOrHardware && (
-                  <div>
-                    <span className="text-white">Calibre / Hardware:</span> {product.specs.movementOrHardware}
+                    <span className="text-white">Protection:</span> {product.specs.uvProtection} · {product.specs.polarization}
                   </div>
                 )}
                 <div>
-                  <span className="text-white">Garment Care:</span> {product.specs.careInstructions}
+                  <span className="text-white">Care:</span> {product.specs.careInstructions}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-white/10 text-[11px] text-[#BDBDBD]">
                 <div className="flex items-center gap-2">
                   <Truck className="w-3.5 h-3.5 text-white shrink-0" />
-                  <span>Complimentary Insured Air Transit</span>
+                  <span>Free Express Shipping</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <RefreshCw className="w-3.5 h-3.5 text-white shrink-0" />
-                  <span>14-Day Concierge Exchange</span>
+                  <span>Easy Exchanges</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 text-white shrink-0" />
-                  <span>Certificate of Authenticity</span>
+                  <span>100% Authentic CODFIT</span>
                 </div>
               </div>
             </div>
@@ -506,26 +453,26 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Client Reviews & Related Curations */}
-        <div className="px-6 lg:px-12 py-12 border-t border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-12">
-          {/* Verified Private Client Reviews */}
+        <div className="px-4 sm:px-6 lg:px-12 py-10 sm:py-12 border-t border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12">
+          {/* Verified Buyer Reviews */}
           <div className="lg:col-span-6 space-y-6">
             <div>
               <div className="text-xs tracking-[0.22em] uppercase text-[#BDBDBD]">
-                ATELIER CLIENTELE TESTIMONIALS
+                CUSTOMER REVIEWS
               </div>
-              <h2 className="font-serif-luxury text-2xl text-white mt-1">
-                Verified Client Impressions ({product.reviews.length})
+              <h2 className="font-display-cutline text-xl sm:text-2xl text-white uppercase tracking-[-0.02em] mt-1">
+                Verified Buyer Reviews ({product.reviews.length})
               </h2>
             </div>
 
             {product.reviews.length === 0 ? (
               <p className="text-xs text-[#BDBDBD]">
-                Be the first Private Client to record an impression for this piece.
+                Be the first to review this CODFIT release.
               </p>
             ) : (
               <div className="space-y-4">
                 {product.reviews.map((rev) => (
-                  <div key={rev.id} className="p-5 bg-[#0B0B0B] border border-white/10 space-y-2">
+                  <div key={rev.id} className="p-4 sm:p-5 bg-[#0B0B0B] border border-white/10 space-y-2">
                     <div className="flex items-center justify-between text-xs text-[#BDBDBD]">
                       <span className="text-white font-medium">{rev.author}</span>
                       <span>{rev.roleOrCity} · {rev.date}</span>
@@ -543,9 +490,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             )}
 
             {/* Add Review Form */}
-            <form onSubmit={handleReviewSubmit} className="p-5 bg-[#0B0B0B] border border-white/10 space-y-3">
+            <form onSubmit={handleReviewSubmit} className="p-4 sm:p-5 bg-[#0B0B0B] border border-white/10 space-y-3">
               <div className="text-xs tracking-[0.18em] uppercase text-white">
-                Record Your Client Impression
+                Write a Review
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
@@ -553,14 +500,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   required
                   value={reviewAuthor}
                   onChange={(e) => setReviewAuthor(e.target.value)}
-                  placeholder="Your Full Name"
+                  placeholder="Your Name"
                   className="bg-[#181818] border border-white/15 px-3 py-2 text-xs text-white placeholder-[#BDBDBD]/60"
                 />
                 <input
                   type="text"
                   value={reviewCity}
                   onChange={(e) => setReviewCity(e.target.value)}
-                  placeholder="City & Title (e.g. Mumbai · Private Client)"
+                  placeholder="City (e.g. Kochi)"
                   className="bg-[#181818] border border-white/15 px-3 py-2 text-xs text-white placeholder-[#BDBDBD]/60"
                 />
               </div>
@@ -569,7 +516,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   type="text"
                   value={reviewTitle}
                   onChange={(e) => setReviewTitle(e.target.value)}
-                  placeholder="Headline Summary"
+                  placeholder="Review Title"
                   className="sm:col-span-2 bg-[#181818] border border-white/15 px-3 py-2 text-xs text-white placeholder-[#BDBDBD]/60"
                 />
                 <select
@@ -577,9 +524,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   onChange={(e) => setReviewRating(Number(e.target.value))}
                   className="bg-[#181818] border border-white/15 px-3 py-2 text-xs text-white"
                 >
-                  <option value={5}>5 Stars — Extraordinary</option>
-                  <option value={4}>4 Stars — Distinguished</option>
-                  <option value={3}>3 Stars — Satisfactory</option>
+                  <option value={5}>5 Stars</option>
+                  <option value={4}>4 Stars</option>
+                  <option value={3}>3 Stars</option>
                 </select>
               </div>
               <textarea
@@ -587,40 +534,39 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 required
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Describe fit, silhouette, and finish quality..."
+                placeholder="Share your thoughts on fit and quality..."
                 className="w-full bg-[#181818] border border-white/15 px-3 py-2 text-xs text-white placeholder-[#BDBDBD]/60"
               />
               <button
                 type="submit"
                 disabled={submittingReview}
-                className="px-5 py-2 bg-white text-[#050505] text-xs font-medium tracking-[0.2em] uppercase hover:bg-[#E8E8E8] transition-colors"
+                className="px-5 py-2 bg-white text-[#050505] text-xs font-medium tracking-[0.2em] uppercase hover:bg-[#E8E8E8] transition-colors cursor-pointer"
               >
-                {submittingReview ? 'Recording...' : 'Publish Impression'}
+                {submittingReview ? 'Submitting...' : 'Submit Review'}
               </button>
             </form>
           </div>
 
-          {/* Complementary Pieces */}
+          {/* You May Also Like */}
           <div className="lg:col-span-6 space-y-6">
             <div>
               <div className="text-xs tracking-[0.22em] uppercase text-[#BDBDBD]">
-                COMPLETE THE SILHOUETTE
+                MORE FROM CODFIT
               </div>
-              <h2 className="font-serif-luxury text-2xl text-white mt-1">
-                Complementary Atelier Pieces
+              <h2 className="font-display-cutline text-xl sm:text-2xl text-white uppercase tracking-[-0.02em] mt-1">
+                Related Products
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
               {relatedProducts.map((rel) => (
                 <div
                   key={rel.id}
                   onClick={() => {
                     onSelectProduct(rel);
                     setActiveImageIndex(0);
-                    setShow3DMode(false);
                     setSelectedSize(rel.sizes[0] || 'Standard');
-                    setSelectedColor(rel.colors[0]?.name || 'Pure Obsidian');
+                    setSelectedColor(rel.colors[0]?.name || 'Standard');
                   }}
                   className="group cursor-pointer bg-[#0B0B0B] border border-white/10 hover:border-white/40 transition-all"
                 >

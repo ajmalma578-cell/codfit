@@ -150,12 +150,12 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
         <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-5 bg-[#050505] border-b border-white/15">
           <div>
             <div className="text-[11px] tracking-[0.25em] uppercase text-[#BDBDBD]">
-              CODFIT (@CODFIT._) CONCIERGE
+              CODFIT (@CODFIT._) BAG
             </div>
-            <h2 className="font-serif-luxury text-2xl text-white mt-0.5">
+            <h2 className="font-display-cutline text-xl sm:text-2xl text-white uppercase tracking-[-0.02em] mt-0.5">
               {step === 'bag' && `Shopping Bag (${activeItems.length})`}
-              {step === 'checkout' && 'Private Client Acquisition & Checkout'}
-              {step === 'confirmation' && 'Atelier Order Confirmation & Invoice'}
+              {step === 'checkout' && 'Checkout & Delivery'}
+              {step === 'confirmation' && 'Order Confirmation & Invoice'}
             </h2>
           </div>
           <button
@@ -164,7 +164,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               setStep('bag');
               onClose();
             }}
-            className="p-2 border border-white/20 text-white hover:border-white transition-colors"
+            className="p-2 border border-white/20 text-white hover:border-white transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -176,9 +176,9 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             <>
               {activeItems.length === 0 ? (
                 <div className="py-16 text-center space-y-3 border border-white/10 bg-[#0B0B0B] p-8">
-                  <p className="font-serif-luxury text-2xl text-white">Your Shopping Bag is Empty</p>
+                  <p className="font-display-cutline text-2xl text-white uppercase tracking-[-0.02em]">Your Shopping Bag is Empty</p>
                   <p className="text-xs text-[#BDBDBD]">
-                    Explore our Milanese tailoring, Sabae titanium eyewear, and Swiss horology collections.
+                    Explore our woven shirts, graphic tees, polarized sunglasses, and 316L steel pendant chains.
                   </p>
                 </div>
               ) : (

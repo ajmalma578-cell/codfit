@@ -11,7 +11,7 @@ import {
 } from '../data/catalog.ts';
 import { LuxuryImage } from './LuxuryImage.tsx';
 
-export type ActiveView = 'home' | 'catalog' | 'story' | 'studio3d' | 'account' | 'admin';
+export type ActiveView = 'home' | 'catalog' | 'story' | 'account' | 'admin';
 
 interface NavbarMegaMenuProps {
   activeView: ActiveView;
@@ -200,11 +200,29 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
               </a>
             </div>
 
-            {/* CENTER: SHOP | COLLECTION | LOOKBOOK | ABOUT */}
+            {/* CENTER: HOME | COLLECTION | LOOKBOOK | ABOUT */}
             <nav
               aria-label="Primary Navigation"
               className="hidden md:flex items-center justify-center gap-7 lg:gap-9 font-mono-tabular text-[11px] tracking-[0.16em] uppercase text-[#0B0B0B] font-medium"
             >
+              <button
+                type="button"
+                onMouseEnter={() => setOpenMegaKey(null)}
+                onClick={() => {
+                  setOpenMegaKey(null);
+                  if (activeView !== 'home') {
+                    onNavigateView('home');
+                  } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                className={`hover-underline-anim py-1 whitespace-nowrap shrink-0 cursor-pointer transition-opacity hover:opacity-70 ${
+                  activeView === 'home' ? 'font-bold' : ''
+                }`}
+              >
+                HOME
+              </button>
+
               <button
                 type="button"
                 onMouseEnter={() => setOpenMegaKey('Clothing')}
@@ -215,18 +233,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 className={`hover-underline-anim py-1 whitespace-nowrap shrink-0 cursor-pointer transition-opacity hover:opacity-70 ${
                   activeView === 'catalog' ? 'font-bold' : ''
                 }`}
-              >
-                SHOP
-              </button>
-
-              <button
-                type="button"
-                onMouseEnter={() => setOpenMegaKey('Collections')}
-                onClick={() => {
-                  setOpenMegaKey(null);
-                  onSelectCategory('All', undefined, 'New Arrivals');
-                }}
-                className="hover-underline-anim py-1 whitespace-nowrap shrink-0 cursor-pointer transition-opacity hover:opacity-70"
               >
                 COLLECTION
               </button>
@@ -548,7 +554,7 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                   }}
                   className="font-display-cutline text-2xl sm:text-3xl text-[#0B0B0B] uppercase tracking-tight hover:opacity-65 cursor-pointer"
                 >
-                  SHOP ALL
+                  COLLECTION
                 </button>
                 <span className="text-black/25">/</span>
                 <button
@@ -622,21 +628,11 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    onNavigateView('studio3d');
-                  }}
-                  className="px-4 py-2.5 rounded-lg border border-black/20 font-mono-tabular text-xs tracking-[0.16em] uppercase text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-white transition-colors cursor-pointer"
-                >
-                  3D Studio
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
                     onNavigateView('admin');
                   }}
                   className="px-4 py-2.5 rounded-lg border border-black/20 font-mono-tabular text-xs tracking-[0.16em] uppercase text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-white transition-colors cursor-pointer"
                 >
-                  Admin Suite
+                  Store Admin
                 </button>
               </div>
 
