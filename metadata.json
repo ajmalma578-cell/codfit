@@ -1,0 +1,6 @@
+{
+  "name": "MAISON VANCE — Luxury Menswear & Eyewear Flagship",
+  "description": "An ultra-luxury men's fashion, bespoke tailoring, architectural eyewear, and horology digital flagship house featuring interactive 3D showcases and editorial storytelling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
