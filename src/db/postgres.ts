@@ -8,12 +8,14 @@ const { Pool } = pg;
 
 declare global {
   var _codfitPgPool: pg.Pool | undefined;
+  var _codfitPgPoolUrl: string | undefined;
   var _codfitPgReady: boolean | undefined;
 }
 
 export interface PostgresConnectionStatus {
   configured: boolean;
   connected: boolean;
+  sslEnabled: boolean;
   engine: 'postgresql' | 'sqlite-fallback';
   error?: string;
 }
@@ -24,25 +26,41 @@ export function getDatabaseUrl(): string {
   return (process.env.DATABASE_URL || '').trim();
 }
 
+export function shouldUseDatabaseSsl(connectionString: string): boolean {
+  const sslEnv = (process.env.DATABASE_SSL || '').trim().toLowerCase();
+  if (sslEnv === 'true' || sslEnv === '1' || sslEnv === 'require') return true;
+  if (sslEnv === 'false' || sslEnv === '0') return false;
+  return (
+    connectionString.includes('sslmode=require') ||
+    connectionString.includes('neon.tech') ||
+    process.env.NODE_ENV === 'production'
+  );
+}
+
 export function createOrGetPgPool(): pg.Pool | null {
   const connectionString = getDatabaseUrl();
   if (!connectionString) {
     return null;
   }
 
+  // Recreate pool if DATABASE_URL changed
+  if (global._codfitPgPool && global._codfitPgPoolUrl !== connectionString) {
+    void global._codfitPgPool.end().catch(() => {});
+    global._codfitPgPool = undefined;
+    global._codfitPgReady = false;
+  }
+
   if (!global._codfitPgPool) {
-    const useSsl =
-      process.env.DATABASE_SSL === 'true' ||
-      process.env.NODE_ENV === 'production' ||
-      connectionString.includes('sslmode=require');
+    const useSsl = shouldUseDatabaseSsl(connectionString);
 
     global._codfitPgPool = new Pool({
       connectionString,
       max: 10,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 8000,
+      connectionTimeoutMillis: 10000,
       ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
     });
+    global._codfitPgPoolUrl = connectionString;
 
     global._codfitPgPool.on('error', (err) => {
       console.error('[CODFIT PostgreSQL Pool Error]:', err.message);
@@ -62,11 +80,14 @@ export function getPgDrizzle(): NodePgDatabase<typeof schema> | null {
 
 export async function verifyAndInitializePostgres(): Promise<PostgresConnectionStatus> {
   const connectionString = getDatabaseUrl();
+  const sslEnabled = connectionString ? shouldUseDatabaseSsl(connectionString) : false;
+
   if (!connectionString) {
     global._codfitPgReady = false;
     return {
       configured: false,
       connected: false,
+      sslEnabled: false,
       engine: 'sqlite-fallback',
     };
   }
@@ -77,6 +98,7 @@ export async function verifyAndInitializePostgres(): Promise<PostgresConnectionS
     return {
       configured: true,
       connected: false,
+      sslEnabled,
       engine: 'sqlite-fallback',
       error: 'Could not initialize PostgreSQL pool.',
     };
@@ -102,6 +124,7 @@ export async function verifyAndInitializePostgres(): Promise<PostgresConnectionS
     return {
       configured: true,
       connected: true,
+      sslEnabled,
       engine: 'postgresql',
     };
   } catch (err) {
@@ -115,6 +138,7 @@ export async function verifyAndInitializePostgres(): Promise<PostgresConnectionS
     return {
       configured: true,
       connected: false,
+      sslEnabled,
       engine: 'sqlite-fallback',
       error: lastConnectionError,
     };
@@ -126,11 +150,14 @@ export function isPostgresActive(): boolean {
 }
 
 export function getCurrentDatabaseStatus(): PostgresConnectionStatus {
-  const configured = Boolean(getDatabaseUrl());
+  const url = getDatabaseUrl();
+  const configured = Boolean(url);
   const connected = isPostgresActive();
+  const sslEnabled = configured ? shouldUseDatabaseSsl(url) : false;
   return {
     configured,
     connected,
+    sslEnabled,
     engine: connected ? 'postgresql' : 'sqlite-fallback',
     ...(lastConnectionError ? { error: lastConnectionError } : {}),
   };
