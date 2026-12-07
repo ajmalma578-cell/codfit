@@ -118,7 +118,20 @@ function isSafeImageUrl(url: unknown): boolean {
   if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/assets/')) return true;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host === '169.254.169.254' ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -411,6 +424,111 @@ async function startServer() {
   // =========================================================================
   // PROTECTED ADMIN CMS ROUTES (5 Content Sections + Image Upload Only)
   // =========================================================================
+
+  app.get('/api/health/database', async (req, res) => {
+    try {
+      const status = await initializeDatabaseEngine();
+      const { createOrGetPgPool } = await import('./src/db/postgres.ts');
+      const pool = createOrGetPgPool();
+      if (!pool || !status.connected) {
+        res.json({ status, postgresCounts: null });
+        return;
+      }
+
+      let crudAndMediaVerification: Record<string, unknown> | undefined;
+      if (req.query.verify === 'true') {
+        // 1. Test persistent image storage in PostgreSQL media_uploads
+        const testFilename = 'codfit-audit-pixel.png';
+        const pngBuffer = Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+          'base64'
+        );
+        await persistUploadedImage(testFilename, 'image/png', pngBuffer);
+        const fetchedImage = await getPersistedUploadedImage(testFilename);
+
+        // 2. Test Create, Update, Publish, and Delete in PostgreSQL
+        const testId = 'camp-pg-audit-verify';
+        const createdDraft = await upsertSectionItem(
+          'campaigns',
+          {
+            id: testId,
+            title: 'CODFIT NEON AUDIT CAMPAIGN',
+            eyebrow: 'POSTGRESQL CRUD VERIFIED',
+            description: 'Temporary audit record created in Neon PostgreSQL.',
+            bannerImage: `/uploads/${testFilename}`,
+            ctaText: 'EXPLORE',
+            targetSection: 'catalog',
+            displayOrder: 99,
+            visible: false,
+            status: 'draft',
+          },
+          'draft'
+        );
+
+        const editedDraft = await upsertSectionItem(
+          'campaigns',
+          {
+            ...createdDraft,
+            title: 'CODFIT NEON AUDIT CAMPAIGN (EDITED)',
+          },
+          'draft'
+        );
+
+        const publishedItem = (await publishSingleSectionItem('campaigns', testId)) as {
+          status?: string;
+        } | null;
+        const deleted = await deleteSectionItem('campaigns', testId);
+
+        crudAndMediaVerification = {
+          imageUploadPersistedInPostgres: Boolean(fetchedImage && fetchedImage.buffer.length === pngBuffer.length),
+          imagePersistentUrl: `/uploads/${testFilename}`,
+          createDraftStatus: createdDraft.status,
+          editDraftTitle: editedDraft.title,
+          publishStatus: publishedItem?.status,
+          deleteCleanedUp: deleted,
+        };
+      }
+
+      const client = await pool.connect();
+      try {
+        const countQuery = await client.query(`
+          SELECT
+            (SELECT COUNT(*)::int FROM campaigns) AS campaigns,
+            (SELECT COUNT(*)::int FROM products) AS products,
+            (SELECT COUNT(*)::int FROM product_images) AS product_images,
+            (SELECT COUNT(*)::int FROM collections) AS collections,
+            (SELECT COUNT(*)::int FROM lookbook) AS lookbook,
+            (SELECT COUNT(*)::int FROM lookbook_images) AS lookbook_images,
+            (SELECT COUNT(*)::int FROM about_content) AS about_content,
+            (SELECT COUNT(*)::int FROM admin_users) AS admin_users,
+            (SELECT COUNT(*)::int FROM media_uploads) AS media_uploads
+        `);
+        const fkQuery = await client.query(`
+          SELECT conname FROM pg_constraint WHERE contype = 'f' ORDER BY conname
+        `);
+        const idxQuery = await client.query(`
+          SELECT indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname
+        `);
+        res.json({
+          status,
+          poolMetrics: {
+            totalCount: pool.totalCount,
+            idleCount: pool.idleCount,
+            waitingCount: pool.waitingCount,
+          },
+          postgresCounts: countQuery.rows[0],
+          foreignKeys: fkQuery.rows.map((r: { conname: string }) => r.conname),
+          indexes: idxQuery.rows.map((r: { indexname: string }) => r.indexname),
+          ...(crudAndMediaVerification ? { crudAndMediaVerification } : {}),
+        });
+      } finally {
+        client.release();
+      }
+    } catch (err) {
+      console.error('Error checking database health:', err);
+      res.status(500).json({ error: 'Database health check failed.' });
+    }
+  });
 
   app.get('/api/admin/database/status', requireAdminAuth, async (_req, res) => {
     const status = await initializeDatabaseEngine();

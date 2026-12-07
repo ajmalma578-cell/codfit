@@ -74,22 +74,22 @@ export const CrewTestimonialsSection: React.FC<CrewTestimonialsSectionProps> = (
     return [
       {
         quote:
-          '"RB0502S Jet Black acetate feels solid and the polarized lens cuts harsh midday glare cleanly."',
-        author: 'AARAV M. — MUMBAI',
+          '"Picked up the RB0502S Polarized acetate for the Kerala coastal glare around Chavakkad — unmatched optical clarity and zero frame fatigue."',
+        author: 'FAZHAN — CHAVAKKAD',
         avatar: prod1?.primaryImage || '',
         product: prod1,
       },
       {
         quote:
-          '"Burgundy Archive Crew Tee has proper 290 GSM weight and zero shrinkage after wash."',
-        author: 'ZAYN K. — BENGALURU',
+          '"The heavyweight 290 GSM Burgundy Archive Tee holds its boxy streetwear drape effortlessly through the Guruvayoor humidity."',
+        author: 'AJMAL — GURUVAYOOR',
         avatar: prod2?.primaryImage || '',
         product: prod2,
       },
       {
         quote:
-          '"Wore the Olive-Charcoal Heritage Check Shirt all week — ordered the Ochre Plaid too."',
-        author: 'ROHAN S. — DELHI',
+          '"Ordered the Olive-Charcoal Heritage Check Shirt for evening rides around Pavaratty. The flannel weave is top tier."',
+        author: 'SHANAVAS — PAVARATTY',
         avatar: prod3?.primaryImage || '',
         product: prod3,
       },

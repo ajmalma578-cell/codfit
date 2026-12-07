@@ -1134,20 +1134,20 @@ export default function App() {
                             )}
 
                             {featuredStarPlaid && rightImage && (
-                              <div className="lg:col-span-5 bg-[#F5F5F3] border border-black/15 flex flex-col justify-between overflow-hidden">
+                              <div className="lg:col-span-5 bg-[#F5F5F3] border border-black/15 flex flex-col overflow-hidden">
                                 <div
                                   onClick={() => handleOpenProduct(featuredStarPlaid)}
-                                  className="relative aspect-[4/3.1] bg-[#DCDCD9] overflow-hidden cursor-pointer group"
+                                  className="relative w-full aspect-[3/4] sm:aspect-[4/4.6] lg:aspect-auto lg:flex-1 lg:min-h-[400px] bg-[#DCDCD9] overflow-hidden cursor-pointer group"
                                 >
                                   <LuxuryImage
                                     src={rightImage}
                                     alt={featuredStarPlaid.name}
-                                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                                    className="w-full h-full lg:absolute lg:inset-0 object-cover object-center group-hover:scale-105 transition-transform duration-700"
                                   />
                                 </div>
 
-                                <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between space-y-5">
-                                  <div className="space-y-1.5">
+                                <div className="shrink-0 p-4 sm:p-5 lg:p-6 flex flex-col justify-center gap-3.5">
+                                  <div className="space-y-1">
                                     <div className="font-mono-tabular text-[10px] tracking-[0.18em] uppercase text-[#0B0B0B]/60">
                                       {featuredStarPlaid.category}
                                     </div>
@@ -1378,20 +1378,20 @@ export default function App() {
                             )}
 
                             {heroClassicProduct && rightImage && (
-                              <div className="lg:col-span-5 bg-[#121212] border border-white/15 flex flex-col justify-between overflow-hidden">
+                              <div className="lg:col-span-5 bg-[#121212] border border-white/15 flex flex-col overflow-hidden">
                                 <div
                                   onClick={() => handleOpenProduct(heroClassicProduct)}
-                                  className="relative aspect-[4/3] bg-[#181818] overflow-hidden cursor-pointer group"
+                                  className="relative w-full aspect-[3/4] sm:aspect-[4/4.6] lg:aspect-auto lg:flex-1 lg:min-h-[400px] bg-[#181818] overflow-hidden cursor-pointer group"
                                 >
                                   <LuxuryImage
                                     src={rightImage}
                                     alt={heroClassicProduct.name}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                                    className="w-full h-full lg:absolute lg:inset-0 object-cover object-center group-hover:scale-105 transition-transform duration-700"
                                   />
                                 </div>
 
-                                <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between space-y-5">
-                                  <div className="space-y-1.5">
+                                <div className="shrink-0 p-4 sm:p-5 lg:p-6 flex flex-col justify-center gap-3.5">
+                                  <div className="space-y-1">
                                     <div className="font-mono-tabular text-[10px] tracking-[0.18em] uppercase text-[#BDBDBD]">
                                       {heroClassicProduct.category}
                                     </div>
@@ -1630,22 +1630,22 @@ export default function App() {
                             )}
 
                             {featureStarProduct && rightImage && (
-                              <div className="lg:col-span-5 bg-white border border-black/15 flex flex-col justify-between overflow-hidden">
+                              <div className="lg:col-span-5 bg-white border border-black/15 flex flex-col overflow-hidden">
                                 <div
                                   onClick={() => handleOpenProduct(featureStarProduct)}
-                                  className="relative aspect-[4/3] bg-[#E8E8E5] overflow-hidden cursor-pointer group"
+                                  className="relative w-full aspect-[3/4] sm:aspect-[4/4.6] lg:aspect-auto lg:flex-1 lg:min-h-[400px] bg-[#E8E8E5] overflow-hidden cursor-pointer group"
                                 >
                                   <LuxuryImage
                                     src={rightImage}
                                     alt={featureStarProduct.name}
-                                    className={`w-full h-full object-cover object-center ${
+                                    className={`w-full h-full lg:absolute lg:inset-0 object-cover object-center ${
                                       isTrueColorAsset(rightImage) ? '' : 'grayscale contrast-125'
                                     } group-hover:scale-105 transition-transform duration-700`}
                                   />
                                 </div>
 
-                                <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between space-y-5">
-                                  <div className="space-y-1.5">
+                                <div className="shrink-0 p-4 sm:p-5 lg:p-6 flex flex-col justify-center gap-3.5">
+                                  <div className="space-y-1">
                                     <div className="font-mono-tabular text-[10px] tracking-[0.18em] uppercase text-[#0B0B0B]/65">
                                       {featureStarProduct.category}
                                     </div>
