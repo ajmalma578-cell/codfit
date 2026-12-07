@@ -1,5 +1,7 @@
 export type MainDepartment = 'Clothing' | 'Sunglasses' | 'Accessories';
 
+export type CmsPublishStatus = 'draft' | 'published';
+
 export interface ProductSpecs {
   fabricOrMaterial: string;
   origin: string;
@@ -12,7 +14,7 @@ export interface ProductSpecs {
   lensMaterial?: string;
   uvProtection?: string;
   polarization?: string;
-  // Horology / Accessories specific
+  // Accessories specific
   movementOrHardware?: string;
   waterResistance?: string;
 }
@@ -52,6 +54,101 @@ export interface Product {
   editorialNote: string;
   specs: ProductSpecs;
   reviews: ProductReview[];
+  // CMS management metadata
+  displayOrder?: number;
+  visible?: boolean;
+  status?: CmsPublishStatus;
+  hasUnpublishedChanges?: boolean;
+  updatedAt?: string;
+}
+
+export interface CmsCampaign {
+  id: string;
+  title: string;
+  eyebrow: string;
+  description: string;
+  bannerImage: string;
+  ctaText: string;
+  targetSection:
+    | 'shirts-tees-drop-section'
+    | 'sunglasses-drop-section'
+    | 'accessories-drop-section'
+    | 'codfit-lookbook-section'
+    | 'catalog';
+  displayOrder: number;
+  visible: boolean;
+  status: CmsPublishStatus;
+  hasUnpublishedChanges?: boolean;
+  updatedAt?: string;
+}
+
+export interface CmsLookbookEntry {
+  id: string;
+  title: string;
+  description: string;
+  tag: string;
+  images: string[];
+  linkedProductId?: string;
+  displayOrder: number;
+  visible: boolean;
+  status: CmsPublishStatus;
+  hasUnpublishedChanges?: boolean;
+  updatedAt?: string;
+}
+
+export interface CmsAboutImage {
+  id: string;
+  url: string;
+  caption: string;
+  displayOrder: number;
+}
+
+export interface CmsAbout {
+  id: string;
+  eyebrow: string;
+  heading: string;
+  paragraphs: string[];
+  metaItems: { label: string; value: string }[];
+  ctaText: string;
+  caption: string;
+  images: CmsAboutImage[];
+  status: CmsPublishStatus;
+  hasUnpublishedChanges?: boolean;
+  updatedAt?: string;
+}
+
+export interface CmsCollection {
+  id: string;
+  name: string;
+  eyebrow: string;
+  description: string;
+  coverImage: string;
+  images: string[];
+  departmentLink: MainDepartment | 'All';
+  categoryLink?: string;
+  displayOrder: number;
+  visible: boolean;
+  status: CmsPublishStatus;
+  hasUnpublishedChanges?: boolean;
+  updatedAt?: string;
+}
+
+export interface CmsBrandInfo {
+  name: string;
+  handle: string;
+  instagramUrl: string;
+  logoPath: string;
+  tagline: string;
+}
+
+export interface PublicContentPayload {
+  brand: CmsBrandInfo;
+  campaigns: CmsCampaign[];
+  products: Product[];
+  lookbook: CmsLookbookEntry[];
+  about: CmsAbout;
+  collections: CmsCollection[];
+  coupons: Coupon[];
 }
 
 export interface CartItem {

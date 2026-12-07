@@ -1,20 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowUpRight, Search, Heart, ShoppingBag, Menu, X } from 'lucide-react';
 import gsap from 'gsap';
-import { MainDepartment } from '../types.ts';
-import {
-  CODFIT_BRAND,
-  CODFIT_ACCESSORIES_IMAGES,
-  CODFIT_SUNGLASSES_IMAGES,
-  CODFIT_SHIRTS_TEES_IMAGES,
-} from '../data/catalog.ts';
+import { CmsBrandInfo, CmsCollection, MainDepartment, Product } from '../types.ts';
 import { LuxuryImage } from './LuxuryImage.tsx';
 
 export type ActiveView = 'home' | 'catalog' | 'story' | 'account' | 'admin';
 
 interface NavbarMegaMenuProps {
   activeView: ActiveView;
+  brand: CmsBrandInfo;
+  collections: CmsCollection[];
+  products: Product[];
   onNavigateView: (view: ActiveView) => void;
   onSelectCategory: (department: MainDepartment | 'All', category?: string, collection?: string) => void;
   cartCount: number;
@@ -23,64 +20,11 @@ interface NavbarMegaMenuProps {
   onToggleSearch?: () => void;
 }
 
-const MEGA_MENU_CONFIG = {
-  Clothing: {
-    title: 'CODFIT (@CODFIT._) MENSWEAR & APPAREL',
-    subtitle: 'Plaid button-down shirts, heavyweight graphic long-sleeve tees, outerwear & trousers',
-    image: CODFIT_SHIRTS_TEES_IMAGES.minimalistPlaidLookbook,
-    items: [
-      'Jackets',
-      'Shirts',
-      'T-Shirts',
-      'Trousers',
-      'Jeans',
-      'Formal Wear',
-      'Casual Wear',
-      'Ethnic Wear',
-    ],
-  },
-  Sunglasses: {
-    title: 'CODFIT EYEWEAR & SUNGLASSES DROP',
-    subtitle: 'RB0502S 48□23-142 polarized acetate, crystal optical frames & Y2K speed shields',
-    image: CODFIT_SUNGLASSES_IMAGES.sportShieldWall,
-    items: [
-      'Polarized Sunglasses',
-      'Crystal Optical',
-      'Sport & Shield',
-      'All Sunglasses',
-    ],
-  },
-  Accessories: {
-    title: 'CHAINS, PENDANTS & HOROLOGY',
-    subtitle: '316L steel snake chains, Pavé & Ruby Gothic Crosses, Emerald Stars & 41mm Chronographs',
-    image: CODFIT_ACCESSORIES_IMAGES.paveCrossPendant,
-    items: [
-      'Jewellery',
-      'Premium Watches',
-      'Wallets',
-      'Belts',
-      'Perfumes',
-      'Bags',
-      'Caps',
-      'All Accessories',
-    ],
-  },
-  Collections: {
-    title: 'THE TRANSIT SERIES — DROP 01',
-    subtitle: 'Extracted @codfit._ Instagram lookbook drops, limited releases & archive pieces',
-    image: CODFIT_ACCESSORIES_IMAGES.rubyCrossPendant,
-    items: [
-      'New Arrivals',
-      'Signature',
-      'Atelier Limited',
-      'Best Sellers',
-      'Archive Sale',
-    ],
-  },
-};
-
 export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
   activeView,
+  brand,
+  collections,
+  products,
   onNavigateView,
   onSelectCategory,
   cartCount,
@@ -90,8 +34,50 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
 }) => {
   const navContainerRef = useRef<HTMLDivElement | null>(null);
   const isRevealedRef = useRef<boolean>(false);
-  const [openMegaKey, setOpenMegaKey] = useState<keyof typeof MEGA_MENU_CONFIG | null>(null);
+  const [openMegaKey, setOpenMegaKey] = useState<'Clothing' | 'Sunglasses' | 'Accessories' | 'Collections' | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const megaMenuConfig = useMemo(() => {
+    const findDeptPreview = (dept: MainDepartment) => {
+      const colMatch = collections.find((c) => c.departmentLink === dept);
+      if (colMatch?.coverImage) return colMatch.coverImage;
+      const prodMatch = products.find((p) => p.department === dept);
+      return prodMatch?.primaryImage || '';
+    };
+
+    return {
+      Clothing: {
+        title: `${brand.name} (${brand.handle}) MENSWEAR & APPAREL`,
+        subtitle:
+          collections.find((c) => c.departmentLink === 'Clothing')?.description ||
+          'Star-splatter plaid button-down shirts & heavyweight graphic long-sleeve tees',
+        image: findDeptPreview('Clothing'),
+        items: ['Shirts', 'T-Shirts', 'All Clothing'],
+      },
+      Sunglasses: {
+        title: `${brand.name} EYEWEAR & SUNGLASSES DROP`,
+        subtitle:
+          collections.find((c) => c.departmentLink === 'Sunglasses')?.description ||
+          'RB0502S 48□23-142 polarized acetate, crystal optical frames & Y2K speed shields',
+        image: findDeptPreview('Sunglasses'),
+        items: ['Polarized Sunglasses', 'Crystal Optical', 'Sport & Shield', 'All Sunglasses'],
+      },
+      Accessories: {
+        title: '316L STEEL CHAINS & PENDANTS',
+        subtitle:
+          collections.find((c) => c.departmentLink === 'Accessories')?.description ||
+          '316L steel snake chains, Pavé & Ruby Gothic Crosses, Emerald Stars & Pearl Medallions',
+        image: findDeptPreview('Accessories'),
+        items: ['Jewellery', 'All Accessories'],
+      },
+      Collections: {
+        title: 'CURATED COLLECTIONS',
+        subtitle: `All live collections from ${brand.handle}`,
+        image: collections[0]?.coverImage || products[0]?.primaryImage || '',
+        items: ['New Arrivals', 'Signature', 'Atelier Limited', 'Best Sellers'],
+      },
+    };
+  }, [brand, collections, products]);
 
   // Zero-rerender GSAP scroll-triggered floating reveal (>= 100px scroll)
   useEffect(() => {
@@ -100,7 +86,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Start completely hidden at scrollY = 0
     gsap.set(el, {
       opacity: 0,
       y: -26,
@@ -136,12 +121,10 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
 
     const handleScroll = () => {
       const y = window.scrollY;
-      // On home view, reveal ONLY once scrolled past ~100px; on secondary views, keep visible
       const shouldShow = activeView === 'home' ? y >= 100 : true;
       applyVisibility(shouldShow, false);
     };
 
-    // Sync initial state on mount / view change
     const initialShow = activeView === 'home' ? window.scrollY >= 100 : true;
     applyVisibility(initialShow, true);
 
@@ -151,7 +134,10 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
     };
   }, [activeView]);
 
-  const handleMegaItemClick = (groupKey: keyof typeof MEGA_MENU_CONFIG, item: string) => {
+  const handleMegaItemClick = (
+    groupKey: keyof typeof megaMenuConfig,
+    item: string
+  ) => {
     setOpenMegaKey(null);
     setMobileMenuOpen(false);
     if (groupKey === 'Collections') {
@@ -165,7 +151,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
 
   return (
     <>
-      {/* Fixed Floating Glassmorphism Navbar — Occupies zero layout space & completely hidden at top */}
       <div
         ref={navContainerRef}
         onMouseLeave={() => setOpenMegaKey(null)}
@@ -189,13 +174,15 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 }}
                 className="inline-flex items-center gap-2.5 text-[#0B0B0B] whitespace-nowrap shrink-0 group"
               >
-                <img
-                  src={CODFIT_BRAND.logoPath}
-                  alt="CODFIT"
-                  className="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover border border-black/20 shrink-0"
-                />
+                {brand.logoPath && (
+                  <img
+                    src={brand.logoPath}
+                    alt={brand.name}
+                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover border border-black/20 shrink-0"
+                  />
+                )}
                 <span className="font-display-cutline text-lg sm:text-xl tracking-[0.06em] uppercase text-[#0B0B0B]">
-                  CODFIT
+                  {brand.name}
                 </span>
               </a>
             </div>
@@ -278,7 +265,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
 
             {/* RIGHT: Search | Wishlist | Shopping Bag | Menu */}
             <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 text-[#0B0B0B] shrink-0">
-              {/* Search (Desktop + Mobile via drawer or menu) */}
               <button
                 type="button"
                 aria-label="Search CODFIT Archive"
@@ -299,7 +285,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 </span>
               </button>
 
-              {/* Wishlist (Desktop) */}
               <button
                 type="button"
                 aria-label="Wishlist"
@@ -321,7 +306,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 )}
               </button>
 
-              {/* Shopping Bag (Always visible on desktop & mobile) */}
               <button
                 type="button"
                 aria-label={`Shopping Bag (${cartCount})`}
@@ -341,7 +325,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 </span>
               </button>
 
-              {/* Menu / Hamburger Icon (Opens full navigation drawer on mobile or full archive menu on desktop) */}
               <button
                 type="button"
                 aria-label="Toggle Menu"
@@ -375,7 +358,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 className="hidden md:block absolute left-0 right-0 top-[calc(100%+10px)] bg-white/95 backdrop-blur-2xl text-[#0B0B0B] border border-black/10 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.12)] overflow-hidden"
               >
                 <div className="p-8 grid grid-cols-12 gap-8 items-stretch">
-                  {/* Left Column: Department Overview + Division Switcher */}
                   <div className="col-span-4 flex flex-col justify-between border-r border-black/10 pr-6">
                     <div className="space-y-3">
                       <div className="flex flex-wrap gap-1.5 pb-1">
@@ -406,13 +388,13 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                       </div>
 
                       <div className="font-mono-tabular text-[10px] tracking-[0.2em] uppercase text-[#0B0B0B]/60">
-                        CODFIT ({CODFIT_BRAND.handle}) · {openMegaKey.toUpperCase()}
+                        {brand.name} ({brand.handle}) · {openMegaKey.toUpperCase()}
                       </div>
                       <h3 className="font-display-cutline text-xl text-[#0B0B0B] uppercase leading-tight">
-                        {MEGA_MENU_CONFIG[openMegaKey].title}
+                        {megaMenuConfig[openMegaKey].title}
                       </h3>
-                      <p className="text-xs text-[#0B0B0B]/70 leading-relaxed">
-                        {MEGA_MENU_CONFIG[openMegaKey].subtitle}
+                      <p className="text-xs text-[#0B0B0B]/70 leading-relaxed line-clamp-3">
+                        {megaMenuConfig[openMegaKey].subtitle}
                       </p>
                     </div>
 
@@ -434,9 +416,8 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                     </button>
                   </div>
 
-                  {/* Middle Column: Category Index */}
                   <div className="col-span-4 grid grid-cols-2 gap-y-2.5 gap-x-6 content-start">
-                    {MEGA_MENU_CONFIG[openMegaKey].items.map((item) => (
+                    {megaMenuConfig[openMegaKey].items.map((item) => (
                       <button
                         key={item}
                         type="button"
@@ -448,21 +429,22 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                     ))}
                   </div>
 
-                  {/* Right Column: Editorial Lookbook Preview */}
-                  <div className="col-span-4 relative overflow-hidden rounded-xl border border-black/10 h-52 group">
-                    <LuxuryImage
-                      src={MEGA_MENU_CONFIG[openMegaKey].image}
-                      alt={MEGA_MENU_CONFIG[openMegaKey].title}
-                      className={`w-full h-full object-cover ${
-                        openMegaKey === 'Clothing' ? 'object-top' : 'object-center'
-                      } group-hover:scale-105 transition-transform duration-700`}
-                    />
+                  <div className="col-span-4 relative overflow-hidden rounded-xl border border-black/10 h-52 group bg-[#E5E5E2]">
+                    {megaMenuConfig[openMegaKey].image && (
+                      <LuxuryImage
+                        src={megaMenuConfig[openMegaKey].image}
+                        alt={megaMenuConfig[openMegaKey].title}
+                        className={`w-full h-full object-cover ${
+                          openMegaKey === 'Clothing' ? 'object-top' : 'object-center'
+                        } group-hover:scale-105 transition-transform duration-700`}
+                      />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-5 text-white">
                       <span className="font-mono-tabular text-[10px] tracking-[0.22em] uppercase text-[#E8E8E8]">
-                        @CODFIT._ DROP SPOTLIGHT
+                        {brand.handle} DROP SPOTLIGHT
                       </span>
                       <span className="font-display-cutline text-base text-white mt-0.5 uppercase">
-                        {MEGA_MENU_CONFIG[openMegaKey].title}
+                        {megaMenuConfig[openMegaKey].title}
                       </span>
                     </div>
                   </div>
@@ -473,7 +455,7 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
         </div>
       </div>
 
-      {/* Smooth Full-Screen Navigation Menu Drawer (Mobile & Desktop Menu Button) */}
+      {/* Smooth Full-Screen Navigation Menu Drawer (Public Storefront Links Only) */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -483,7 +465,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="fixed inset-0 bg-white/97 backdrop-blur-2xl text-[#0B0B0B] z-[60] overflow-y-auto px-6 sm:px-12 py-7 flex flex-col justify-between"
           >
-            {/* Top Header Row inside Full-Screen Menu */}
             <div className="max-w-[1360px] w-full mx-auto flex items-center justify-between border-b border-black/10 pb-5">
               <a
                 href="#top"
@@ -494,13 +475,15 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 }}
                 className="inline-flex items-center gap-2.5 text-[#0B0B0B]"
               >
-                <img
-                  src={CODFIT_BRAND.logoPath}
-                  alt="CODFIT"
-                  className="w-7 h-7 rounded-full object-cover border border-black/20"
-                />
+                {brand.logoPath && (
+                  <img
+                    src={brand.logoPath}
+                    alt={brand.name}
+                    className="w-7 h-7 rounded-full object-cover border border-black/20"
+                  />
+                )}
                 <span className="font-display-cutline text-xl tracking-[0.06em] uppercase text-[#0B0B0B]">
-                  CODFIT
+                  {brand.name}
                 </span>
               </a>
 
@@ -532,7 +515,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
               </div>
             </div>
 
-            {/* Center Navigation Columns */}
             <div className="max-w-[1360px] w-full mx-auto py-8 space-y-8">
               <div className="flex flex-wrap items-center gap-4 border-b border-black/10 pb-6">
                 <button
@@ -587,14 +569,14 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                {(Object.keys(MEGA_MENU_CONFIG) as (keyof typeof MEGA_MENU_CONFIG)[]).map(
+                {(Object.keys(megaMenuConfig) as (keyof typeof megaMenuConfig)[]).map(
                   (groupKey) => (
                     <div key={groupKey} className="space-y-3">
                       <div className="font-display-cutline text-lg text-[#0B0B0B] tracking-wider uppercase">
                         {groupKey}
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
-                        {MEGA_MENU_CONFIG[groupKey].items.map((item) => (
+                        {megaMenuConfig[groupKey].items.map((item) => (
                           <button
                             key={item}
                             type="button"
@@ -611,7 +593,6 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
               </div>
             </div>
 
-            {/* Bottom Utility Row */}
             <div className="max-w-[1360px] w-full mx-auto pt-6 border-t border-black/10 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap gap-2.5">
                 <button
@@ -624,20 +605,10 @@ export const NavbarMegaMenu: React.FC<NavbarMegaMenuProps> = ({
                 >
                   Account &amp; Wishlist ({wishlistCount})
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onNavigateView('admin');
-                  }}
-                  className="px-4 py-2.5 rounded-lg border border-black/20 font-mono-tabular text-xs tracking-[0.16em] uppercase text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-white transition-colors cursor-pointer"
-                >
-                  Store Admin
-                </button>
               </div>
 
               <div className="font-mono-tabular text-[11px] tracking-[0.18em] uppercase text-[#0B0B0B]/60">
-                CODFIT ({CODFIT_BRAND.handle}) · FW/2026
+                {brand.name} ({brand.handle}) · FW/2026
               </div>
             </div>
           </motion.div>
