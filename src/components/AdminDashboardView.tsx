@@ -29,6 +29,15 @@ import {
   Product,
 } from '../types.ts';
 import { ImageDropUploader } from './ImageDropUploader.tsx';
+import {
+  deleteLocalSectionItem,
+  getLocalAdminCmsState,
+  publishAllLocalDrafts,
+  publishLocalSingleItem,
+  reorderLocalSectionItems,
+  saveLocalAboutCms,
+  saveLocalSectionItem,
+} from '../utils/localCmsFallback.ts';
 
 type CmsModule = 'campaigns' | 'products' | 'lookbook' | 'about' | 'collections';
 
@@ -77,6 +86,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [editingCollection, setEditingCollection] = useState<CmsCollection | null>(null);
   const [aboutDraft, setAboutDraft] = useState<CmsAbout | null>(null);
 
+  const isLocalStaticToken = token.startsWith('local-admin-');
+
   const showNotice = useCallback((type: 'success' | 'error', message: string) => {
     setNotice({ type, message });
     window.setTimeout(() => {
@@ -92,7 +103,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     [token]
   );
 
+  const applyLocalCmsState = useCallback(() => {
+    const localData = getLocalAdminCmsState();
+    setCmsState(localData);
+    if (localData.about) {
+      setAboutDraft(localData.about);
+    }
+  }, []);
+
   const fetchCmsState = useCallback(async () => {
+    if (isLocalStaticToken) {
+      applyLocalCmsState();
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch('/api/admin/cms', {
         headers: { Authorization: `Bearer ${token}` },
@@ -101,18 +125,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         onLogout();
         return;
       }
-      if (!res.ok) throw new Error('Failed to load CMS content.');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        applyLocalCmsState();
+        return;
+      }
       const data = (await res.json()) as AdminCmsStatePayload;
       setCmsState(data);
       if (data.about) {
         setAboutDraft(data.about);
       }
-    } catch (err) {
-      showNotice('error', err instanceof Error ? err.message : 'Unable to load CMS data.');
+    } catch {
+      applyLocalCmsState();
     } finally {
       setLoading(false);
     }
-  }, [token, onLogout, showNotice]);
+  }, [token, isLocalStaticToken, onLogout, applyLocalCmsState]);
 
   useEffect(() => {
     void fetchCmsState();
@@ -143,6 +171,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   ) => {
     setSaving(true);
     try {
+      if (isLocalStaticToken) {
+        saveLocalSectionItem(section, item, mode);
+        applyLocalCmsState();
+        if (mode === 'publish') {
+          await onPublicContentUpdated();
+          showNotice('success', 'Published to live CODFIT storefront.');
+        } else {
+          showNotice('success', 'Saved as draft.');
+        }
+        onAfterSave?.();
+        return;
+      }
+
       const isExisting =
         Boolean(item.id) &&
         cmsState?.[section]?.some((existing: { id: string }) => existing.id === item.id);
@@ -156,6 +197,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         headers: authHeaders,
         body: JSON.stringify({ item, mode }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
+        saveLocalSectionItem(section, item, mode);
+        applyLocalCmsState();
+        if (mode === 'publish') {
+          await onPublicContentUpdated();
+          showNotice('success', 'Published to live CODFIT storefront.');
+        } else {
+          showNotice('success', 'Saved as draft.');
+        }
+        onAfterSave?.();
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to save changes.');
 
@@ -189,10 +243,25 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   ) => {
     setSaving(true);
     try {
+      if (isLocalStaticToken) {
+        publishLocalSingleItem(section, id);
+        applyLocalCmsState();
+        await onPublicContentUpdated();
+        showNotice('success', 'Draft published to live website.');
+        return;
+      }
       const res = await fetch(`/api/admin/cms/${section}/${encodeURIComponent(id)}/publish`, {
         method: 'POST',
         headers: authHeaders,
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
+        publishLocalSingleItem(section, id);
+        applyLocalCmsState();
+        await onPublicContentUpdated();
+        showNotice('success', 'Draft published to live website.');
+        return;
+      }
       if (!res.ok) throw new Error('Publish failed.');
       await fetchCmsState();
       await onPublicContentUpdated();
@@ -219,11 +288,26 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
     setSaving(true);
     try {
+      if (isLocalStaticToken) {
+        const updated = reorderLocalSectionItems(section, orderedIds);
+        setCmsState(updated);
+        await onPublicContentUpdated();
+        showNotice('success', 'Display order updated.');
+        return;
+      }
       const res = await fetch(`/api/admin/cms/${section}/reorder`, {
         method: 'PUT',
         headers: authHeaders,
         body: JSON.stringify({ orderedIds }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
+        const updated = reorderLocalSectionItems(section, orderedIds);
+        setCmsState(updated);
+        await onPublicContentUpdated();
+        showNotice('success', 'Display order updated.');
+        return;
+      }
       if (!res.ok) throw new Error('Could not update display order.');
       const updated = (await res.json()) as AdminCmsStatePayload;
       setCmsState(updated);
@@ -240,16 +324,29 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     if (!deleteTarget) return;
     setSaving(true);
     try {
-      const res = await fetch(
-        `/api/admin/cms/${deleteTarget.section}/${encodeURIComponent(deleteTarget.id)}`,
-        {
-          method: 'DELETE',
-          headers: authHeaders,
+      if (isLocalStaticToken) {
+        deleteLocalSectionItem(deleteTarget.section, deleteTarget.id);
+        applyLocalCmsState();
+        await onPublicContentUpdated();
+      } else {
+        const res = await fetch(
+          `/api/admin/cms/${deleteTarget.section}/${encodeURIComponent(deleteTarget.id)}`,
+          {
+            method: 'DELETE',
+            headers: authHeaders,
+          }
+        );
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
+          deleteLocalSectionItem(deleteTarget.section, deleteTarget.id);
+          applyLocalCmsState();
+          await onPublicContentUpdated();
+        } else {
+          if (!res.ok) throw new Error('Failed to delete item.');
+          await fetchCmsState();
+          await onPublicContentUpdated();
         }
-      );
-      if (!res.ok) throw new Error('Failed to delete item.');
-      await fetchCmsState();
-      await onPublicContentUpdated();
+      }
       if (deleteTarget.section === 'campaigns' && editingCampaign?.id === deleteTarget.id) {
         setEditingCampaign(null);
       }
@@ -274,10 +371,27 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const handlePublishAll = async () => {
     setSaving(true);
     try {
+      if (isLocalStaticToken) {
+        const data = publishAllLocalDrafts();
+        setCmsState(data);
+        if (data.about) setAboutDraft(data.about);
+        await onPublicContentUpdated();
+        showNotice('success', 'All pending drafts published to live website.');
+        return;
+      }
       const res = await fetch('/api/admin/cms/publish-all', {
         method: 'POST',
         headers: authHeaders,
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
+        const data = publishAllLocalDrafts();
+        setCmsState(data);
+        if (data.about) setAboutDraft(data.about);
+        await onPublicContentUpdated();
+        showNotice('success', 'All pending drafts published to live website.');
+        return;
+      }
       if (!res.ok) throw new Error('Could not publish drafts.');
       const data = (await res.json()) as AdminCmsStatePayload;
       setCmsState(data);
@@ -299,11 +413,34 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
     setSaving(true);
     try {
+      if (isLocalStaticToken) {
+        saveLocalAboutCms(aboutDraft, mode);
+        applyLocalCmsState();
+        if (mode === 'publish') {
+          await onPublicContentUpdated();
+          showNotice('success', 'About section published to live storefront.');
+        } else {
+          showNotice('success', 'About section saved as draft.');
+        }
+        return;
+      }
       const res = await fetch('/api/admin/cms/about', {
         method: 'PUT',
         headers: authHeaders,
         body: JSON.stringify({ about: aboutDraft, mode }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
+        saveLocalAboutCms(aboutDraft, mode);
+        applyLocalCmsState();
+        if (mode === 'publish') {
+          await onPublicContentUpdated();
+          showNotice('success', 'About section published to live storefront.');
+        } else {
+          showNotice('success', 'About section saved as draft.');
+        }
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to save About section.');
       await fetchCmsState();

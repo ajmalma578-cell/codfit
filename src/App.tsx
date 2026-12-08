@@ -52,6 +52,10 @@ import {
   INITIAL_LOOKBOOK,
   INITIAL_PRODUCTS,
 } from './db/seedData.ts';
+import {
+  getLocalPublicContentPayload,
+  hasLocalCmsCustomizations,
+} from './utils/localCmsFallback.ts';
 
 const DEFAULT_CLIENT_PROFILE: CustomerProfile = {
   id: 'cust-01',
@@ -66,7 +70,17 @@ function isAdminLocation(): boolean {
   if (typeof window === 'undefined') return false;
   const path = window.location.pathname.toLowerCase();
   const hash = window.location.hash.toLowerCase();
-  return path === '/admin' || path === '/admin/' || hash === '#admin';
+  const search = window.location.search.toLowerCase();
+  return (
+    path === '/admin' ||
+    path === '/admin/' ||
+    path.endsWith('/admin') ||
+    path.endsWith('/admin/') ||
+    hash === '#admin' ||
+    hash === '#/admin' ||
+    search.includes('admin=1') ||
+    search.includes('admin=true')
+  );
 }
 
 function isTrueColorAsset(url: string | undefined): boolean {
@@ -142,49 +156,60 @@ export default function App() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('');
 
-  // Fetch published & visible CMS content from backend database
+  // Fetch published & visible CMS content from backend database (or local CMS fallback on static hosts)
+  const applyPayloadToStorefront = useCallback((data: PublicContentPayload) => {
+    if (data.brand && data.brand.name) setBrand(data.brand);
+    if (Array.isArray(data.campaigns) && data.campaigns.length > 0) {
+      setCampaigns(data.campaigns);
+    }
+    if (Array.isArray(data.products) && data.products.length > 0) {
+      setProducts(data.products);
+    }
+    if (Array.isArray(data.lookbook) && data.lookbook.length > 0) {
+      setLookbookEntries(data.lookbook);
+    }
+    if (data.about && data.about.heading) {
+      setAboutContent(data.about);
+    }
+    if (Array.isArray(data.collections) && data.collections.length > 0) {
+      const mergedCollections = [...data.collections];
+      for (const fallbackCol of INITIAL_COLLECTIONS) {
+        const exists = mergedCollections.some(
+          (c) => c.id === fallbackCol.id || c.departmentLink === fallbackCol.departmentLink
+        );
+        if (!exists) {
+          mergedCollections.push(fallbackCol);
+        }
+      }
+      mergedCollections.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+      setCollections(mergedCollections);
+    }
+    if (Array.isArray(data.coupons) && data.coupons.length > 0) {
+      setCoupons(data.coupons);
+    }
+  }, []);
+
   const fetchPublicContent = useCallback(async () => {
     try {
       const res = await fetch('/api/public/content');
-      if (!res.ok) return;
       const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) return;
-      const data = (await res.json()) as PublicContentPayload;
-      if (data.brand && data.brand.name) setBrand(data.brand);
-      if (Array.isArray(data.campaigns) && data.campaigns.length > 0) {
-        setCampaigns(data.campaigns);
-      }
-      if (Array.isArray(data.products) && data.products.length > 0) {
-        setProducts(data.products);
-      }
-      if (Array.isArray(data.lookbook) && data.lookbook.length > 0) {
-        setLookbookEntries(data.lookbook);
-      }
-      if (data.about && data.about.heading) {
-        setAboutContent(data.about);
-      }
-      if (Array.isArray(data.collections) && data.collections.length > 0) {
-        // Ensure all 3 core collection drop sections remain present
-        const mergedCollections = [...data.collections];
-        for (const fallbackCol of INITIAL_COLLECTIONS) {
-          const exists = mergedCollections.some(
-            (c) => c.id === fallbackCol.id || c.departmentLink === fallbackCol.departmentLink
-          );
-          if (!exists) {
-            mergedCollections.push(fallbackCol);
-          }
+      if (!res.ok || !contentType.includes('application/json')) {
+        if (hasLocalCmsCustomizations()) {
+          applyPayloadToStorefront(getLocalPublicContentPayload());
         }
-        mergedCollections.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
-        setCollections(mergedCollections);
+        setContentLoaded(true);
+        return;
       }
-      if (Array.isArray(data.coupons) && data.coupons.length > 0) {
-        setCoupons(data.coupons);
-      }
+      const data = (await res.json()) as PublicContentPayload;
+      applyPayloadToStorefront(data);
       setContentLoaded(true);
     } catch {
+      if (hasLocalCmsCustomizations()) {
+        applyPayloadToStorefront(getLocalPublicContentPayload());
+      }
       setContentLoaded(true);
     }
-  }, []);
+  }, [applyPayloadToStorefront]);
 
   useEffect(() => {
     void fetchPublicContent();
@@ -470,6 +495,19 @@ export default function App() {
     layoutKey: `${contentLoaded}-${campaigns.length}-${collections.length}-${products.length}-${lookbookEntries.length}-${filterDepartment}-${filterCategory}`,
   });
 
+  // Split About heading lines for SplitWords animation
+  const aboutHeadingLines = useMemo(() => {
+    const text = (aboutContent.heading || '').trim();
+    if (!text) return ['STYLE IS MORE', 'THAN WHAT', 'YOU WEAR.'];
+    if (text === 'STYLE IS MORE THAN WHAT YOU WEAR.') {
+      return ['STYLE IS MORE', 'THAN WHAT', 'YOU WEAR.'];
+    }
+    const words = text.split(/\s+/);
+    if (words.length <= 3) return [text];
+    const mid = Math.ceil(words.length / 2);
+    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+  }, [aboutContent.heading]);
+
   // =========================================================================
   // HIDDEN ADMIN ROUTE (/admin or #admin) — AUTHENTICATED CMS ONLY
   // =========================================================================
@@ -503,19 +541,6 @@ export default function App() {
   const primaryCampaign = campaigns[0] || null;
   const secondaryCampaigns = campaigns.slice(1);
   const isDefaultStudioHero = primaryCampaign?.bannerImage?.includes('image_d4d493e7.png');
-
-  // Split About heading lines for SplitWords animation
-  const aboutHeadingLines = useMemo(() => {
-    const text = (aboutContent.heading || '').trim();
-    if (!text) return ['STYLE IS MORE', 'THAN WHAT', 'YOU WEAR.'];
-    if (text === 'STYLE IS MORE THAN WHAT YOU WEAR.') {
-      return ['STYLE IS MORE', 'THAN WHAT', 'YOU WEAR.'];
-    }
-    const words = text.split(/\s+/);
-    if (words.length <= 3) return [text];
-    const mid = Math.ceil(words.length / 2);
-    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
-  }, [aboutContent.heading]);
 
   return (
     <div

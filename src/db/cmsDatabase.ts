@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { asc, desc, eq } from 'drizzle-orm';
 import {
@@ -51,8 +52,25 @@ const TABLE_BY_SECTION: Record<CmsSectionName, string> = {
   collections: 'cms_collections',
 };
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const DB_PATH = path.join(DATA_DIR, 'codfit.db');
+function resolveWritableDataPath(): string {
+  if (!process.env.VERCEL) {
+    try {
+      const localDir = path.resolve(process.cwd(), 'data');
+      fs.mkdirSync(localDir, { recursive: true });
+      fs.accessSync(localDir, fs.constants.W_OK);
+      return path.join(localDir, 'codfit.db');
+    } catch {
+      // Fall back to os.tmpdir() on read-only filesystems
+    }
+  }
+  try {
+    const tmpDir = path.join(os.tmpdir(), 'codfit-data');
+    fs.mkdirSync(tmpDir, { recursive: true });
+    return path.join(tmpDir, 'codfit.db');
+  } catch {
+    return ':memory:';
+  }
+}
 
 let dbInstance: DatabaseSync | null = null;
 let pgSeeded = false;
@@ -68,9 +86,15 @@ function nowIso(): string {
 
 function getSqliteDb(): DatabaseSync {
   if (dbInstance) return dbInstance;
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const db = new DatabaseSync(DB_PATH);
-  db.exec('PRAGMA journal_mode = WAL;');
+  const dbPath = resolveWritableDataPath();
+  const db = new DatabaseSync(dbPath);
+  if (dbPath !== ':memory:') {
+    try {
+      db.exec('PRAGMA journal_mode = WAL;');
+    } catch {
+      // ignore WAL pragma on tmpfs
+    }
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS admin_credentials (
       id INTEGER PRIMARY KEY CHECK (id = 1),

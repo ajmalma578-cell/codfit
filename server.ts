@@ -2,8 +2,8 @@ import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
 import {
   addProductReviewInDb,
   claimInitialAdminPassword,
@@ -33,7 +33,15 @@ const VALID_SECTIONS: ReadonlySet<CmsSectionName> = new Set([
 ]);
 
 const RUNTIME_SIGNING_SECRET =
-  process.env.ADMIN_SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
+  process.env.ADMIN_SESSION_SECRET?.trim() ||
+  (process.env.DATABASE_URL || process.env.ADMIN_PASSCODE
+    ? crypto
+        .createHash('sha256')
+        .update(
+          `codfit-session-hmac:${process.env.DATABASE_URL || ''}:${process.env.ADMIN_PASSCODE || ''}`
+        )
+        .digest('hex')
+    : crypto.randomBytes(32).toString('hex'));
 
 const revokedTokenIds = new Set<string>();
 const loginAttemptsByIp = new Map<string, { count: number; resetAt: number }>();
@@ -167,60 +175,94 @@ function detectImageExtension(buffer: Buffer): { ext: string; mime: string } | n
   return null;
 }
 
-async function startServer() {
-  const app = express();
-  const PORT = 3000;
-
-  app.use(express.json({ limit: '15mb' }));
-
-  // Ensure uploads directory exists and serve uploaded assets safely (with database fallback)
-  const uploadsDir = path.resolve(process.cwd(), 'uploads');
-  fs.mkdirSync(uploadsDir, { recursive: true });
-  app.use(
-    '/uploads',
-    express.static(uploadsDir, {
-      setHeaders: (res) => {
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('Cache-Control', 'public, max-age=86400');
-      },
-    })
-  );
-
-  // Serve persistent uploaded images from PostgreSQL / SQLite if missing from disk cache
-  app.get('/uploads/:filename', async (req, res) => {
-    const rawName = String(req.params.filename || '');
-    if (!/^[a-zA-Z0-9._-]+$/.test(rawName)) {
-      res.status(400).end();
-      return;
+function resolveWritableUploadsDir(): string {
+  if (!process.env.VERCEL) {
+    try {
+      const localUploads = path.resolve(process.cwd(), 'uploads');
+      fs.mkdirSync(localUploads, { recursive: true });
+      fs.accessSync(localUploads, fs.constants.W_OK);
+      return localUploads;
+    } catch {
+      // Fall back to os.tmpdir() on read-only filesystems
     }
-    const resolvedTarget = path.resolve(uploadsDir, rawName);
-    if (!resolvedTarget.startsWith(uploadsDir + path.sep)) {
-      res.status(400).end();
+  }
+  const tmpUploads = path.join(os.tmpdir(), 'codfit-uploads');
+  try {
+    fs.mkdirSync(tmpUploads, { recursive: true });
+  } catch {
+    // ignore
+  }
+  return tmpUploads;
+}
+
+export const app = express();
+const PORT = 3000;
+
+app.use(express.json({ limit: '15mb' }));
+
+// Ensure uploads directory exists and serve uploaded assets safely (with database fallback)
+const uploadsDir = resolveWritableUploadsDir();
+app.use(
+  '/uploads',
+  express.static(uploadsDir, {
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    },
+  })
+);
+
+let dbInitPromise: Promise<unknown> | null = null;
+function ensureDatabaseReady(): Promise<unknown> {
+  if (!dbInitPromise) {
+    dbInitPromise = initializeDatabaseEngine().catch((err) => {
+      console.warn('[CODFIT Server] Database initialization warning:', err);
+    });
+  }
+  return dbInitPromise;
+}
+
+app.use('/api', async (_req, _res, next) => {
+  await ensureDatabaseReady();
+  next();
+});
+
+// Serve persistent uploaded images from PostgreSQL / SQLite if missing from disk cache
+app.get('/uploads/:filename', async (req, res) => {
+  await ensureDatabaseReady();
+  const rawName = String(req.params.filename || '');
+  if (!/^[a-zA-Z0-9._-]+$/.test(rawName)) {
+    res.status(400).end();
+    return;
+  }
+  const resolvedTarget = path.resolve(uploadsDir, rawName);
+  if (!resolvedTarget.startsWith(uploadsDir + path.sep)) {
+    res.status(400).end();
+    return;
+  }
+  try {
+    const persisted = await getPersistedUploadedImage(rawName);
+    if (!persisted) {
+      res.status(404).end();
       return;
     }
     try {
-      const persisted = await getPersistedUploadedImage(rawName);
-      if (!persisted) {
-        res.status(404).end();
-        return;
-      }
-      // Restore file to local disk cache
       fs.writeFileSync(resolvedTarget, persisted.buffer);
-      res.setHeader('Content-Type', persisted.mimeType);
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
-      res.send(persisted.buffer);
     } catch {
-      res.status(500).end();
+      // ignore disk cache write failure on read-only fs
     }
-  });
+    res.setHeader('Content-Type', persisted.mimeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(persisted.buffer);
+  } catch {
+    res.status(500).end();
+  }
+});
 
-  // Initialize database engine (PostgreSQL if configured & verified, otherwise local SQLite fallback)
-  await initializeDatabaseEngine();
-
-  // Lightweight storefront runtime logs (orders/newsletter only for public checkout UX)
-  const storefrontOrders: Order[] = [];
-  const newsletterSubscribers: { email: string; subscribedAt: string }[] = [];
+// Lightweight storefront runtime logs (orders/newsletter only for public checkout UX)
+const storefrontOrders: Order[] = [];
+const newsletterSubscribers: { email: string; subscribedAt: string }[] = [];
 
   // =========================================================================
   // PUBLIC STOREFRONT API ROUTES (Published & Visible Content Only)
@@ -571,7 +613,11 @@ async function startServer() {
         return;
       }
 
-      fs.writeFileSync(resolvedTarget, buffer);
+      try {
+        fs.writeFileSync(resolvedTarget, buffer);
+      } catch {
+        // ignore disk cache write failure on read-only fs; image is persisted in database
+      }
       await persistUploadedImage(safeFilename, detected.mime, buffer);
       res.status(201).json({ url: `/uploads/${safeFilename}`, mimeType: detected.mime });
     } catch (err) {
@@ -661,7 +707,6 @@ async function startServer() {
       }
       const saveMode = mode === 'draft' ? 'draft' : 'publish';
 
-      // Validate image fields against safe URLs
       if (section === 'campaigns' && item.bannerImage && !isSafeImageUrl(item.bannerImage)) {
         res.status(400).json({ error: 'Invalid campaign banner image URL.' });
         return;
@@ -791,8 +836,12 @@ async function startServer() {
     }
   });
 
+async function startServer() {
+  await ensureDatabaseReady();
+
   // Vite middleware for development or static serving for production
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -811,4 +860,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  void startServer();
+}
+
+export default app;
