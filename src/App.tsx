@@ -52,10 +52,6 @@ import {
   INITIAL_LOOKBOOK,
   INITIAL_PRODUCTS,
 } from './db/seedData.ts';
-import {
-  getLocalPublicContentPayload,
-  hasLocalCmsCustomizations,
-} from './utils/localCmsFallback.ts';
 
 const DEFAULT_CLIENT_PROFILE: CustomerProfile = {
   id: 'cust-01',
@@ -156,7 +152,7 @@ export default function App() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('');
 
-  // Fetch published & visible CMS content from backend database (or local CMS fallback on static hosts)
+  // Fetch published & visible CMS content from backend database
   const applyPayloadToStorefront = useCallback((data: PublicContentPayload) => {
     if (data.brand && data.brand.name) setBrand(data.brand);
     if (Array.isArray(data.campaigns) && data.campaigns.length > 0) {
@@ -194,9 +190,6 @@ export default function App() {
       const res = await fetch('/api/public/content');
       const contentType = res.headers.get('content-type') || '';
       if (!res.ok || !contentType.includes('application/json')) {
-        if (hasLocalCmsCustomizations()) {
-          applyPayloadToStorefront(getLocalPublicContentPayload());
-        }
         setContentLoaded(true);
         return;
       }
@@ -204,9 +197,6 @@ export default function App() {
       applyPayloadToStorefront(data);
       setContentLoaded(true);
     } catch {
-      if (hasLocalCmsCustomizations()) {
-        applyPayloadToStorefront(getLocalPublicContentPayload());
-      }
       setContentLoaded(true);
     }
   }, [applyPayloadToStorefront]);
@@ -367,6 +357,27 @@ export default function App() {
     });
   };
 
+  const getProductCategoryRank = useCallback((p: Product): number => {
+    if (p.category === 'Shirts') return 1;
+    if (p.category === 'T-Shirts') return 2;
+    if (p.department === 'Clothing') return 3;
+    if (p.department === 'Accessories') return 4;
+    if (p.department === 'Sunglasses') return 5;
+    return 6;
+  }, []);
+
+  const getCategoryTabRank = useCallback((cat: string): number => {
+    if (cat === 'All') return 0;
+    if (cat === 'Shirts') return 1;
+    if (cat === 'T-Shirts') return 2;
+    if (cat === 'Jackets' || cat === 'Trousers' || cat === 'Knitwear' || cat === 'Suits') return 3;
+    if (cat === 'Jewellery' || cat === 'Watches' || cat === 'Bags' || cat === 'Wallets & Belts') return 4;
+    if (cat === 'Polarized Sunglasses') return 5;
+    if (cat === 'Crystal Optical') return 6;
+    if (cat === 'Sport & Shield') return 7;
+    return 8;
+  }, []);
+
   const filteredProducts = useMemo(() => {
     return products
       .filter((p) => {
@@ -390,7 +401,12 @@ export default function App() {
         const priceB = b.discountPriceINR ?? b.priceINR;
         if (sortBy === 'price-asc') return priceA - priceB;
         if (sortBy === 'price-desc') return priceB - priceA;
-        if (sortBy === 'newest') return (b.isNewArrival ? 1 : 0) - (a.isNewArrival ? 1 : 0);
+        if (sortBy === 'newest') {
+          const newDiff = (b.isNewArrival ? 1 : 0) - (a.isNewArrival ? 1 : 0);
+          if (newDiff !== 0) return newDiff;
+        }
+        const rankDiff = getProductCategoryRank(a) - getProductCategoryRank(b);
+        if (rankDiff !== 0) return rankDiff;
         return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
       });
   }, [
@@ -401,6 +417,7 @@ export default function App() {
     maxPriceFilter,
     searchQuery,
     sortBy,
+    getProductCategoryRank,
   ]);
 
   const availableCategories = useMemo(() => {
@@ -408,8 +425,11 @@ export default function App() {
       filterDepartment === 'All'
         ? products
         : products.filter((p) => p.department === filterDepartment);
-    return ['All', ...Array.from(new Set(relevant.map((p) => p.category)))];
-  }, [products, filterDepartment]);
+    const uniqueCats = Array.from(new Set(relevant.map((p) => p.category))).sort(
+      (a, b) => getCategoryTabRank(a) - getCategoryTabRank(b)
+    );
+    return ['All', ...uniqueCats];
+  }, [products, filterDepartment, getCategoryTabRank]);
 
   const activeCartCount = cart
     .filter((i) => !i.savedForLater)

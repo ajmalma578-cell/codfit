@@ -61,34 +61,24 @@ export const ImageDropUploader: React.FC<ImageDropUploaderProps> = ({
     }
 
     const dataBase64 = await fileToBase64(file);
-    if (token.startsWith('local-admin-')) {
-      return dataBase64;
+    const res = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        filename: file.name,
+        mimeType: file.type,
+        dataBase64,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || 'Image upload failed.');
     }
-    try {
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type,
-          dataBase64,
-        }),
-      });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        return dataBase64;
-      }
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || 'Image upload failed.');
-      }
-      return data.url as string;
-    } catch {
-      return dataBase64;
-    }
+    return data.url as string;
   };
 
   const handleFiles = async (fileList: FileList | null, targetReplaceIdx: number | null = null) => {

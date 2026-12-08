@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Loader2,
   UploadCloud,
+  KeyRound,
   X,
 } from 'lucide-react';
 import {
@@ -29,15 +30,6 @@ import {
   Product,
 } from '../types.ts';
 import { ImageDropUploader } from './ImageDropUploader.tsx';
-import {
-  deleteLocalSectionItem,
-  getLocalAdminCmsState,
-  publishAllLocalDrafts,
-  publishLocalSingleItem,
-  reorderLocalSectionItems,
-  saveLocalAboutCms,
-  saveLocalSectionItem,
-} from '../utils/localCmsFallback.ts';
 
 type CmsModule = 'campaigns' | 'products' | 'lookbook' | 'about' | 'collections';
 
@@ -86,7 +78,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [editingCollection, setEditingCollection] = useState<CmsCollection | null>(null);
   const [aboutDraft, setAboutDraft] = useState<CmsAbout | null>(null);
 
-  const isLocalStaticToken = token.startsWith('local-admin-');
+  // Fixed password modal state
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [newFixedPassword, setNewFixedPassword] = useState('');
+  const [confirmFixedPassword, setConfirmFixedPassword] = useState('');
 
   const showNotice = useCallback((type: 'success' | 'error', message: string) => {
     setNotice({ type, message });
@@ -103,20 +98,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     [token]
   );
 
-  const applyLocalCmsState = useCallback(() => {
-    const localData = getLocalAdminCmsState();
-    setCmsState(localData);
-    if (localData.about) {
-      setAboutDraft(localData.about);
-    }
-  }, []);
-
   const fetchCmsState = useCallback(async () => {
-    if (isLocalStaticToken) {
-      applyLocalCmsState();
-      setLoading(false);
-      return;
-    }
     try {
       const res = await fetch('/api/admin/cms', {
         headers: { Authorization: `Bearer ${token}` },
@@ -125,22 +107,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         onLogout();
         return;
       }
-      const contentType = res.headers.get('content-type') || '';
-      if (!res.ok || !contentType.includes('application/json')) {
-        applyLocalCmsState();
-        return;
-      }
+      if (!res.ok) throw new Error('Failed to load CMS content.');
       const data = (await res.json()) as AdminCmsStatePayload;
       setCmsState(data);
       if (data.about) {
         setAboutDraft(data.about);
       }
-    } catch {
-      applyLocalCmsState();
+    } catch (err) {
+      showNotice('error', err instanceof Error ? err.message : 'Unable to load CMS data.');
     } finally {
       setLoading(false);
     }
-  }, [token, isLocalStaticToken, onLogout, applyLocalCmsState]);
+  }, [token, onLogout, showNotice]);
 
   useEffect(() => {
     void fetchCmsState();
@@ -171,19 +149,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   ) => {
     setSaving(true);
     try {
-      if (isLocalStaticToken) {
-        saveLocalSectionItem(section, item, mode);
-        applyLocalCmsState();
-        if (mode === 'publish') {
-          await onPublicContentUpdated();
-          showNotice('success', 'Published to live CODFIT storefront.');
-        } else {
-          showNotice('success', 'Saved as draft.');
-        }
-        onAfterSave?.();
-        return;
-      }
-
       const isExisting =
         Boolean(item.id) &&
         cmsState?.[section]?.some((existing: { id: string }) => existing.id === item.id);
@@ -197,19 +162,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         headers: authHeaders,
         body: JSON.stringify({ item, mode }),
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        saveLocalSectionItem(section, item, mode);
-        applyLocalCmsState();
-        if (mode === 'publish') {
-          await onPublicContentUpdated();
-          showNotice('success', 'Published to live CODFIT storefront.');
-        } else {
-          showNotice('success', 'Saved as draft.');
-        }
-        onAfterSave?.();
-        return;
-      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to save changes.');
 
@@ -243,25 +195,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   ) => {
     setSaving(true);
     try {
-      if (isLocalStaticToken) {
-        publishLocalSingleItem(section, id);
-        applyLocalCmsState();
-        await onPublicContentUpdated();
-        showNotice('success', 'Draft published to live website.');
-        return;
-      }
       const res = await fetch(`/api/admin/cms/${section}/${encodeURIComponent(id)}/publish`, {
         method: 'POST',
         headers: authHeaders,
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        publishLocalSingleItem(section, id);
-        applyLocalCmsState();
-        await onPublicContentUpdated();
-        showNotice('success', 'Draft published to live website.');
-        return;
-      }
       if (!res.ok) throw new Error('Publish failed.');
       await fetchCmsState();
       await onPublicContentUpdated();
@@ -288,26 +225,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
     setSaving(true);
     try {
-      if (isLocalStaticToken) {
-        const updated = reorderLocalSectionItems(section, orderedIds);
-        setCmsState(updated);
-        await onPublicContentUpdated();
-        showNotice('success', 'Display order updated.');
-        return;
-      }
       const res = await fetch(`/api/admin/cms/${section}/reorder`, {
         method: 'PUT',
         headers: authHeaders,
         body: JSON.stringify({ orderedIds }),
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        const updated = reorderLocalSectionItems(section, orderedIds);
-        setCmsState(updated);
-        await onPublicContentUpdated();
-        showNotice('success', 'Display order updated.');
-        return;
-      }
       if (!res.ok) throw new Error('Could not update display order.');
       const updated = (await res.json()) as AdminCmsStatePayload;
       setCmsState(updated);
@@ -324,29 +246,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     if (!deleteTarget) return;
     setSaving(true);
     try {
-      if (isLocalStaticToken) {
-        deleteLocalSectionItem(deleteTarget.section, deleteTarget.id);
-        applyLocalCmsState();
-        await onPublicContentUpdated();
-      } else {
-        const res = await fetch(
-          `/api/admin/cms/${deleteTarget.section}/${encodeURIComponent(deleteTarget.id)}`,
-          {
-            method: 'DELETE',
-            headers: authHeaders,
-          }
-        );
-        const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-          deleteLocalSectionItem(deleteTarget.section, deleteTarget.id);
-          applyLocalCmsState();
-          await onPublicContentUpdated();
-        } else {
-          if (!res.ok) throw new Error('Failed to delete item.');
-          await fetchCmsState();
-          await onPublicContentUpdated();
+      const res = await fetch(
+        `/api/admin/cms/${deleteTarget.section}/${encodeURIComponent(deleteTarget.id)}`,
+        {
+          method: 'DELETE',
+          headers: authHeaders,
         }
-      }
+      );
+      if (!res.ok) throw new Error('Failed to delete item.');
+      await fetchCmsState();
+      await onPublicContentUpdated();
       if (deleteTarget.section === 'campaigns' && editingCampaign?.id === deleteTarget.id) {
         setEditingCampaign(null);
       }
@@ -371,27 +280,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const handlePublishAll = async () => {
     setSaving(true);
     try {
-      if (isLocalStaticToken) {
-        const data = publishAllLocalDrafts();
-        setCmsState(data);
-        if (data.about) setAboutDraft(data.about);
-        await onPublicContentUpdated();
-        showNotice('success', 'All pending drafts published to live website.');
-        return;
-      }
       const res = await fetch('/api/admin/cms/publish-all', {
         method: 'POST',
         headers: authHeaders,
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        const data = publishAllLocalDrafts();
-        setCmsState(data);
-        if (data.about) setAboutDraft(data.about);
-        await onPublicContentUpdated();
-        showNotice('success', 'All pending drafts published to live website.');
-        return;
-      }
       if (!res.ok) throw new Error('Could not publish drafts.');
       const data = (await res.json()) as AdminCmsStatePayload;
       setCmsState(data);
@@ -413,34 +305,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
     setSaving(true);
     try {
-      if (isLocalStaticToken) {
-        saveLocalAboutCms(aboutDraft, mode);
-        applyLocalCmsState();
-        if (mode === 'publish') {
-          await onPublicContentUpdated();
-          showNotice('success', 'About section published to live storefront.');
-        } else {
-          showNotice('success', 'About section saved as draft.');
-        }
-        return;
-      }
       const res = await fetch('/api/admin/cms/about', {
         method: 'PUT',
         headers: authHeaders,
         body: JSON.stringify({ about: aboutDraft, mode }),
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        saveLocalAboutCms(aboutDraft, mode);
-        applyLocalCmsState();
-        if (mode === 'publish') {
-          await onPublicContentUpdated();
-          showNotice('success', 'About section published to live storefront.');
-        } else {
-          showNotice('success', 'About section saved as draft.');
-        }
-        return;
-      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to save About section.');
       await fetchCmsState();
@@ -452,6 +321,36 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       }
     } catch (err) {
       showNotice('error', err instanceof Error ? err.message : 'About save failed.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUpdateFixedPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newFixedPassword.length < 8) {
+      showNotice('error', 'Fixed password must be at least 8 characters long.');
+      return;
+    }
+    if (newFixedPassword !== confirmFixedPassword) {
+      showNotice('error', 'Passwords do not match.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/auth/password', {
+        method: 'PUT',
+        headers: authHeaders,
+        body: JSON.stringify({ email: adminEmail, password: newFixedPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update fixed password.');
+      setPasswordModalOpen(false);
+      setNewFixedPassword('');
+      setConfirmFixedPassword('');
+      showNotice('success', 'Fixed administrator password saved to database.');
+    } catch (err) {
+      showNotice('error', err instanceof Error ? err.message : 'Password update failed.');
     } finally {
       setSaving(false);
     }
@@ -586,6 +485,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
             <button
               type="button"
+              onClick={() => setPasswordModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-white/20 font-mono-tabular text-[10px] tracking-[0.16em] uppercase text-white hover:border-white transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Fixed Password</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onPreviewStorefront}
               className="inline-flex items-center gap-1.5 px-3 py-2 border border-white/20 font-mono-tabular text-[10px] tracking-[0.16em] uppercase text-white hover:border-white transition-colors cursor-pointer"
             >
@@ -604,6 +512,83 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </div>
         </div>
       </header>
+
+      {/* Fixed Password Update Modal */}
+      {passwordModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
+          <form
+            onSubmit={handleUpdateFixedPassword}
+            className="max-w-md w-full bg-[#0B0B0B] border border-white/25 p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <div className="font-mono-tabular text-[10px] tracking-[0.2em] uppercase text-[#BDBDBD]">
+                  CODFIT ADMIN SECURITY
+                </div>
+                <h3 className="font-display-cutline text-lg uppercase text-white mt-0.5">
+                  SET FIXED ADMIN PASSWORD
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasswordModalOpen(false)}
+                className="p-1 text-[#BDBDBD] hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#BDBDBD] leading-relaxed">
+              Save a fixed administrator password encrypted in PostgreSQL (`admin_users`) and SQLite.
+            </p>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.16em] text-[#BDBDBD] mb-1">
+                  New Fixed Password (min 8 chars)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newFixedPassword}
+                  onChange={(e) => setNewFixedPassword(e.target.value)}
+                  placeholder="Enter new fixed password"
+                  className="w-full bg-[#161616] border border-white/20 px-3 py-2.5 text-white focus:outline-none focus:border-white"
+                />
+              </div>
+              <div>
+                <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.16em] text-[#BDBDBD] mb-1">
+                  Confirm Fixed Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmFixedPassword}
+                  onChange={(e) => setConfirmFixedPassword(e.target.value)}
+                  placeholder="Confirm fixed password"
+                  className="w-full bg-[#161616] border border-white/20 px-3 py-2.5 text-white focus:outline-none focus:border-white"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPasswordModalOpen(false)}
+                className="px-4 py-2 border border-white/20 font-mono-tabular text-[10px] uppercase tracking-[0.16em] text-[#BDBDBD] hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2 bg-white text-[#050505] font-mono-tabular text-[10px] font-bold uppercase tracking-[0.16em] hover:bg-[#E8E8E8] cursor-pointer"
+              >
+                {saving ? 'Saving...' : 'Save Fixed Password'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Success / Error Notification Bar */}
       {notice && (

@@ -1,10 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, ArrowLeft, Loader2, ShieldCheck } from 'lucide-react';
-import {
-  claimLocalAdminPassword,
-  getLocalAdminAuthStatus,
-  verifyLocalAdminPassword,
-} from '../utils/localCmsFallback.ts';
 
 interface AdminAuthStatus {
   mode: 'env' | 'claimed' | 'unclaimed';
@@ -36,21 +31,15 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
   useEffect(() => {
     let active = true;
     fetch('/api/admin/auth/status')
-      .then(async (res) => {
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          return getLocalAdminAuthStatus();
-        }
-        return (await res.json()) as AdminAuthStatus;
-      })
-      .then((data: AdminAuthStatus) => {
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: AdminAuthStatus | null) => {
         if (!active) return;
         setStatus(data);
         setLoadingStatus(false);
       })
       .catch(() => {
         if (!active) return;
-        setStatus(getLocalAdminAuthStatus());
+        setError('Unable to reach CODFIT authentication service.');
         setLoadingStatus(false);
       });
     return () => {
@@ -76,16 +65,6 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        const localRes = await claimLocalAdminPassword(email, password);
-        if (localRes.ok === false) {
-          setError(localRes.error);
-          return;
-        }
-        onAuthenticated(localRes.token, localRes.email);
-        return;
-      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.token) {
         setError(data.error || 'Could not complete admin setup.');
@@ -93,12 +72,7 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
       }
       onAuthenticated(data.token, data.email);
     } catch {
-      const localRes = await claimLocalAdminPassword(email, password);
-      if (localRes.ok === false) {
-        setError(localRes.error);
-        return;
-      }
-      onAuthenticated(localRes.token, localRes.email);
+      setError('Network error while setting up admin access.');
     } finally {
       setSubmitting(false);
     }
@@ -118,16 +92,6 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
-        const localRes = await verifyLocalAdminPassword(password);
-        if (localRes.ok === false) {
-          setError(localRes.error);
-          return;
-        }
-        onAuthenticated(localRes.token, localRes.email);
-        return;
-      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.token) {
         setError(data.error || 'Invalid administrator credentials.');
@@ -135,12 +99,7 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
       }
       onAuthenticated(data.token, data.email || 'admin@codfit.in');
     } catch {
-      const localRes = await verifyLocalAdminPassword(password);
-      if (localRes.ok === false) {
-        setError(localRes.error);
-        return;
-      }
-      onAuthenticated(localRes.token, localRes.email);
+      setError('Network error during administrator sign-in.');
     } finally {
       setSubmitting(false);
     }

@@ -19,6 +19,7 @@ import {
   publishSingleSectionItem,
   reorderSectionItems,
   updateAboutCms,
+  updateFixedAdminPassword,
   upsertSectionItem,
   verifyAdminCredentials,
 } from './src/db/cmsDatabase.ts';
@@ -33,15 +34,7 @@ const VALID_SECTIONS: ReadonlySet<CmsSectionName> = new Set([
 ]);
 
 const RUNTIME_SIGNING_SECRET =
-  process.env.ADMIN_SESSION_SECRET?.trim() ||
-  (process.env.DATABASE_URL || process.env.ADMIN_PASSCODE
-    ? crypto
-        .createHash('sha256')
-        .update(
-          `codfit-session-hmac:${process.env.DATABASE_URL || ''}:${process.env.ADMIN_PASSCODE || ''}`
-        )
-        .digest('hex')
-    : crypto.randomBytes(32).toString('hex'));
+  process.env.ADMIN_SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 
 const revokedTokenIds = new Set<string>();
 const loginAttemptsByIp = new Map<string, { count: number; resetAt: number }>();
@@ -461,6 +454,30 @@ const newsletterSubscribers: { email: string; subscribedAt: string }[] = [];
       if (session) revokedTokenIds.add(session.jti);
     }
     res.json({ success: true });
+  });
+
+  app.put('/api/admin/auth/password', requireAdminAuth, async (req, res) => {
+    try {
+      const { email, password } = req.body || {};
+      if (typeof password !== 'string' || password.length < 8) {
+        res.status(400).json({ error: 'Fixed admin password must be at least 8 characters long.' });
+        return;
+      }
+      const adminSession = (req as Request & { adminSession?: SessionTokenPayload }).adminSession;
+      const targetEmail =
+        typeof email === 'string' && email.trim()
+          ? email.trim()
+          : adminSession?.sub || 'admin@codfit.in';
+      const result = await updateFixedAdminPassword(targetEmail, password);
+      if (result.ok === false) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+      res.json({ success: true, email: result.email });
+    } catch (err) {
+      console.error('Error updating fixed admin password:', err);
+      res.status(500).json({ error: 'Unable to update administrator password.' });
+    }
   });
 
   // =========================================================================

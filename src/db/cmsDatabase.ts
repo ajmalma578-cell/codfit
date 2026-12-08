@@ -472,12 +472,22 @@ async function ensurePostgresSeededFromLocal(sqlite: DatabaseSync) {
   if (!pgDb) return;
 
   try {
-    // 1. Sync admin_users if PostgreSQL has none and SQLite has one
+    // 1. Sync admin_users if PostgreSQL has none and SQLite or ADMIN_PASSCODE has one
     const existingAdmins = await pgDb.select().from(adminUsers);
     if (existingAdmins.length === 0) {
-      const sqliteAdmin = sqlite
+      let sqliteAdmin = sqlite
         .prepare('SELECT email, password_hash FROM admin_credentials WHERE id = 1')
         .get() as { email: string; password_hash: string } | undefined;
+      const envPasscode = process.env.ADMIN_PASSCODE?.trim() || '';
+      if (!sqliteAdmin && envPasscode) {
+        const hashed = hashPassword(envPasscode);
+        sqlite
+          .prepare(
+            'INSERT OR REPLACE INTO admin_credentials (id, email, password_hash, created_at) VALUES (1, ?, ?, ?)'
+          )
+          .run('admin@codfit.in', hashed, nowIso());
+        sqliteAdmin = { email: 'admin@codfit.in', password_hash: hashed };
+      }
       if (sqliteAdmin) {
         await pgDb
           .insert(adminUsers)
@@ -884,6 +894,46 @@ export async function verifyAdminCredentials(
     return { ok: true, email: storedRow.email };
   }
   return { ok: false, error: 'Invalid administrator credentials.' };
+}
+
+export async function updateFixedAdminPassword(
+  email: string,
+  newPassword: string
+): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+  const sqlite = getSqliteDb();
+  const cleanEmail = email.trim().toLowerCase() || 'admin@codfit.in';
+  const passwordHash = hashPassword(newPassword);
+
+  sqlite
+    .prepare(
+      'INSERT OR REPLACE INTO admin_credentials (id, email, password_hash, created_at) VALUES (1, ?, ?, ?)'
+    )
+    .run(cleanEmail, passwordHash, nowIso());
+
+  if (isPostgresActive()) {
+    const pgDb = getPgDrizzle();
+    if (pgDb) {
+      try {
+        const existing = await pgDb.select().from(adminUsers).limit(1);
+        if (existing[0]) {
+          await pgDb
+            .update(adminUsers)
+            .set({ email: cleanEmail, passwordHash })
+            .where(eq(adminUsers.id, existing[0].id));
+        } else {
+          await pgDb.insert(adminUsers).values({
+            email: cleanEmail,
+            passwordHash,
+            role: 'admin',
+          });
+        }
+      } catch (err) {
+        console.warn('[CODFIT Auth] PostgreSQL password update fallback:', err);
+      }
+    }
+  }
+
+  return { ok: true, email: cleanEmail };
 }
 
 // =============================================================================
