@@ -67,6 +67,7 @@ export const CrewTestimonialsSection: React.FC<CrewTestimonialsSectionProps> = (
       products.find((p) => p.category === 'T-Shirts') ||
       products[0];
     const prod3 =
+      products.find((p) => p.id === 'cf-cl-008') ||
       products.find((p) => p.id === 'cf-cl-007') ||
       products.find((p) => p.category === 'Shirts') ||
       products[0];
@@ -74,21 +75,21 @@ export const CrewTestimonialsSection: React.FC<CrewTestimonialsSectionProps> = (
     return [
       {
         quote:
-          '"Picked up the RB0502S Polarized acetate for the Kerala coastal glare around Chavakkad — unmatched optical clarity and zero frame fatigue."',
+          '"Picked up the RB0502S Jet Black Polarized sunglasses for the coastal glare around Chavakkad — unmatched optical clarity and zero frame fatigue."',
         author: 'FAZHAN — CHAVAKKAD',
         avatar: prod1?.primaryImage || '',
         product: prod1,
       },
       {
         quote:
-          '"The heavyweight 290 GSM Burgundy Archive Tee holds its boxy streetwear drape effortlessly through the Guruvayoor humidity."',
+          '"The heavyweight 290 GSM Burgundy Archive Tee holds its boxy streetwear drape effortlessly through the Guruvayoor weather."',
         author: 'AJMAL — GURUVAYOOR',
         avatar: prod2?.primaryImage || '',
         product: prod2,
       },
       {
         quote:
-          '"Ordered the Olive-Charcoal Heritage Check Shirt for evening rides around Pavaratty. The flannel weave is top tier."',
+          '"Ordered the Olive-Charcoal Heritage Check Shirt for evening rides around Pavaratty. The brushed flannel weave and fit are top tier."',
         author: 'SHANAVAS — PAVARATTY',
         avatar: prod3?.primaryImage || '',
         product: prod3,
@@ -378,7 +379,7 @@ export const CrewTestimonialsSection: React.FC<CrewTestimonialsSectionProps> = (
               <img
                 ref={avatarRef}
                 src={leadProduct.primaryImage}
-                alt="Ajmal M. — Kochi"
+                alt="Fazhan — Pavaratty"
                 className="w-10 h-10 rounded-full object-cover object-top border border-black/20 will-change-transform shrink-0"
               />
             )}
@@ -387,7 +388,7 @@ export const CrewTestimonialsSection: React.FC<CrewTestimonialsSectionProps> = (
                 ref={nameRef}
                 className="text-[11px] font-semibold tracking-[0.16em] text-[#0B0B0B] will-change-transform"
               >
-                AJMAL M. — KOCHI / DUBAI
+                FAZHAN — PAVARATTY / CHAVAKKAD
               </div>
               <div
                 ref={roleRef}

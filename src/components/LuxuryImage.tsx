@@ -23,7 +23,7 @@ export const LuxuryImage: React.FC<LuxuryImageProps> = ({
       >
         <Diamond className="w-6 h-6 text-[#BDBDBD] mb-2 stroke-[1.25]" />
         <span className="font-serif-luxury text-sm tracking-[0.2em] uppercase text-[#F5F5F3]">
-          MAISON VANCE ATELIER
+          CODFIT ATELIER
         </span>
         <span className="text-[11px] text-[#BDBDBD] mt-1 line-clamp-2">{alt}</span>
       </div>

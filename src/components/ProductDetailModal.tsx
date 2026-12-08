@@ -33,12 +33,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState('Standard');
   const [selectedColor, setSelectedColor] = useState('Standard');
+  const overlayRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (product) {
       setActiveImageIndex(0);
       setSelectedSize(product.sizes[0] || 'Standard');
       setSelectedColor(product.colors[0]?.name || 'Standard');
+      if (overlayRef.current) {
+        overlayRef.current.scrollTop = 0;
+      }
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => {
@@ -56,8 +60,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
+      ref={overlayRef}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overflow-y-auto overscroll-contain flex items-start justify-center p-0 sm:p-6"
+      className="fixed inset-0 z-[75] bg-black/85 backdrop-blur-sm overflow-y-auto overscroll-contain flex items-start justify-center p-0 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -83,11 +88,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* Left Column: Product Visual & Angle Switcher */}
           <div className="lg:col-span-6 bg-[#121212] border-b lg:border-b-0 lg:border-r border-white/10 p-4 sm:p-6 flex flex-col justify-between gap-3">
-            <div className="relative aspect-[4/4.2] sm:aspect-[4/4.3] w-full bg-[#181818] overflow-hidden">
+            <div className="relative aspect-[3/3.6] sm:aspect-[4/4.6] w-full bg-[#181818] overflow-hidden">
               <LuxuryImage
                 src={images[activeImageIndex] || product.primaryImage}
                 alt={product.name}
-                className={`w-full h-full object-cover ${
+                className={`absolute inset-0 w-full h-full object-cover ${
                   product.department === 'Clothing' ? 'object-top' : 'object-center'
                 }`}
               />
@@ -100,7 +105,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`aspect-[4/3] overflow-hidden border transition-all cursor-pointer ${
+                    className={`relative aspect-[4/3] overflow-hidden border transition-all cursor-pointer ${
                       activeImageIndex === idx
                         ? 'border-white opacity-100'
                         : 'border-white/15 opacity-55 hover:opacity-100'
@@ -109,7 +114,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <LuxuryImage
                       src={imgUrl}
                       alt={`${product.name} view ${idx + 1}`}
-                      className={`w-full h-full object-cover ${
+                      className={`absolute inset-0 w-full h-full object-cover ${
                         product.department === 'Clothing' ? 'object-top' : 'object-center'
                       }`}
                     />

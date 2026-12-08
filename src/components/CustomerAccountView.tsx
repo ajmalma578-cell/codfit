@@ -112,7 +112,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/15 pb-8">
         <div>
           <div className="text-xs tracking-[0.26em] uppercase text-[#BDBDBD]">
-            MAISON VANCE PRIVATE CLIENTELE
+            CODFIT PRIVATE CLIENTELE
           </div>
           <h1 className="font-serif-luxury text-4xl lg:text-5xl text-white mt-2">
             {customer.name}

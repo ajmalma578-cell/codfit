@@ -48,19 +48,55 @@ const FALLBACK_BRAND: CmsBrandInfo = {
   name: 'CODFIT',
   handle: '@codfit._',
   instagramUrl: 'https://www.instagram.com/codfit._?jplx=dHFmcXduMGtxZ3o1',
-  logoPath: '',
+  logoPath: '/assets/aistudio/image_302c79a8.png',
   tagline: 'STYLE IS AN ATTITUDE · CONTEMPORARY MENSWEAR & LUXURY ACCESSORIES',
 };
 
+const DEFAULT_CAMPAIGNS: CmsCampaign[] = [
+  {
+    id: 'camp-01',
+    title: 'CODFIT CONTEMPORARY MENSWEAR',
+    eyebrow: 'FW/2026 NEW COLLECTION',
+    description:
+      'Transit Series Drop 01 — signature shirts, graphic tees, Italian-cut eyewear, and 316L steel hardware.',
+    bannerImage: '/assets/aistudio/image_d4d493e7.png',
+    ctaText: 'EXPLORE DROP 01',
+    targetSection: 'shirts-tees-drop-section',
+    displayOrder: 1,
+    visible: true,
+    status: 'published',
+  },
+];
+
 const EMPTY_ABOUT: CmsAbout = {
   id: 'about-main',
-  eyebrow: 'BRAND STORY · FIELD NOTES · @codfit._',
+  eyebrow: 'BRAND STORY · @codfit._',
   heading: 'STYLE IS MORE THAN WHAT YOU WEAR.',
-  paragraphs: [],
-  metaItems: [],
+  paragraphs: [
+    'Made for the streets, built for everyday expression.',
+    'At CODFIT, we bring together modern streetwear, relaxed silhouettes and bold designs. From oversized graphic tees to statement shirts and baggy denim, every fit is made to express your individuality.',
+  ],
+  metaItems: [
+    { label: 'STYLE', value: 'Street Culture' },
+    { label: 'FIT', value: 'Relaxed & Oversized' },
+    { label: 'COLLECTION', value: 'Tees + Shirts + Denim' },
+  ],
   ctaText: 'INSPECT LOOK',
-  caption: '',
-  images: [],
+  caption: 'LOOKBOOK — CODFIT STREET ARCHIVE & RB0502S POLARIZED (@codfit._)',
+  images: [
+    {
+      id: 'abt-img-1',
+      url: '/assets/aistudio/image_8c051f5c.png',
+      caption: 'CODFIT Streetwear Lookbook',
+      displayOrder: 1,
+    },
+    {
+      id: 'abt-img-2',
+      url: '/assets/aistudio/942014637_18111974315271782_6542243172685268553_n._817e82c3.jpg',
+      caption: 'CODFIT RB0502S Jet Black Polarized Sunglasses',
+      displayOrder: 2,
+    },
+  ],
   status: 'published',
 };
 
@@ -97,7 +133,7 @@ function formatProductCardTitle(name: string): string {
   if (/velocity y2k iridescent speed shield/i.test(clean)) return 'Speed Shield Sunglasses';
   if (/rb0502s jet black polarized/i.test(clean)) return 'Polarized Sunglasses';
   if (/316l pav[eé] gothic cross pendant/i.test(clean)) return 'Gothic Cross Pendant';
-  if (/emerald 4-point star pendant/i.test(clean)) return 'Emerald Star Pendant';
+  if (/emerald.*4-point star.*(pendant|chain)/i.test(clean)) return 'Emerald Star Pendant';
   return clean;
 }
 
@@ -116,9 +152,9 @@ export default function App() {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
-  // Dynamic Storefront CMS Content fetched from backend SQLite API
+  // Dynamic Storefront CMS Content fetched from backend database API
   const [brand, setBrand] = useState<CmsBrandInfo>(FALLBACK_BRAND);
-  const [campaigns, setCampaigns] = useState<CmsCampaign[]>([]);
+  const [campaigns, setCampaigns] = useState<CmsCampaign[]>(DEFAULT_CAMPAIGNS);
   const [products, setProducts] = useState<Product[]>([]);
   const [lookbookEntries, setLookbookEntries] = useState<CmsLookbookEntry[]>([]);
   const [aboutContent, setAboutContent] = useState<CmsAbout>(EMPTY_ABOUT);
@@ -619,10 +655,10 @@ export default function App() {
                 {primaryCampaign && (
                   <section
                     id="hero-section"
-                    className="relative w-full min-h-[68dvh] sm:min-h-[78dvh] md:min-h-[100dvh] bg-[#F4F4F4] text-[#0B0B0B] overflow-hidden flex flex-col justify-between md:justify-end items-center select-none"
+                    className="relative w-full min-h-0 md:min-h-[100dvh] bg-[#F4F4F4] text-[#0B0B0B] overflow-hidden flex flex-col justify-start md:justify-end items-center select-none"
                   >
                     {/* Mobile & Tablet Top Editorial Masthead */}
-                    <div className="w-full md:hidden px-6 pt-8 pb-3 flex flex-col gap-5 z-10">
+                    <div className="w-full md:hidden px-6 pt-6 pb-2 flex flex-col gap-4 z-10">
                       <div
                         data-hero-masthead
                         className="flex items-start justify-between border-b border-[#0B0B0B]/15 pb-3.5 will-change-transform"
@@ -1047,11 +1083,11 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto font-mono-tabular text-[10px] sm:text-[11px] tracking-[0.13em] sm:tracking-[0.15em] uppercase pt-1 lg:pt-0">
+                            <div className="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto font-mono-tabular text-[11px] tracking-[0.15em] uppercase pt-1 lg:pt-0">
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Clothing')}
-                                className="col-span-2 sm:w-auto px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors flex sm:inline-flex items-center justify-between gap-3 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
+                                className="px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors inline-flex items-center justify-between gap-3 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
                               >
                                 <span>All Shirts &amp; Tees ({allShirtsTees.length})</span>
                                 <span>↗</span>
@@ -1059,7 +1095,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Clothing', 'Shirts')}
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Plaid Shirts ({shirtsList.length})</span>
                                 <span>↗</span>
@@ -1067,7 +1103,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Clothing', 'T-Shirts')}
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Graphic Tees ({teesList.length})</span>
                                 <span>↗</span>
@@ -1137,16 +1173,16 @@ export default function App() {
                               <div className="lg:col-span-5 bg-[#F5F5F3] border border-black/15 flex flex-col overflow-hidden">
                                 <div
                                   onClick={() => handleOpenProduct(featuredStarPlaid)}
-                                  className="relative w-full aspect-[3/4] sm:aspect-[4/4.6] lg:aspect-auto lg:flex-1 lg:min-h-[400px] bg-[#DCDCD9] overflow-hidden cursor-pointer group"
+                                  className="relative w-full aspect-[4/4.6] sm:aspect-[4/4.4] lg:aspect-auto lg:h-[73%] bg-[#DCDCD9] overflow-hidden cursor-pointer group"
                                 >
                                   <LuxuryImage
                                     src={rightImage}
                                     alt={featuredStarPlaid.name}
-                                    className="w-full h-full lg:absolute lg:inset-0 object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                                    className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                                   />
                                 </div>
 
-                                <div className="shrink-0 p-4 sm:p-5 lg:p-6 flex flex-col justify-center gap-3.5">
+                                <div className="lg:h-[27%] p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-3">
                                   <div className="space-y-1">
                                     <div className="font-mono-tabular text-[10px] tracking-[0.18em] uppercase text-[#0B0B0B]/60">
                                       {featuredStarPlaid.category}
@@ -1159,9 +1195,9 @@ export default function App() {
                                     </h3>
                                   </div>
 
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                                    <div className="flex items-baseline gap-2.5">
-                                      <span className="font-mono-tabular text-xl font-bold text-[#0B0B0B]">
+                                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                                    <div className="flex items-baseline gap-2">
+                                      <span className="font-mono-tabular text-lg sm:text-xl font-bold text-[#0B0B0B]">
                                         ₹
                                         {(
                                           featuredStarPlaid.discountPriceINR ??
@@ -1174,7 +1210,7 @@ export default function App() {
                                         </span>
                                       )}
                                     </div>
-                                    <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                                    <div className="flex items-center gap-2 shrink-0">
                                       <button
                                         type="button"
                                         onClick={() => handleOpenProduct(featuredStarPlaid)}
@@ -1279,11 +1315,11 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto font-mono-tabular text-[10px] sm:text-[11px] tracking-[0.13em] sm:tracking-[0.15em] uppercase pt-1 lg:pt-0">
+                            <div className="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto font-mono-tabular text-[11px] tracking-[0.15em] uppercase pt-1 lg:pt-0">
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Sunglasses')}
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-white text-[#0B0B0B] border-white font-semibold transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#E8E8E8]"
+                                className="px-4 py-3 sm:py-2.5 border bg-white text-[#0B0B0B] border-white font-semibold transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#E8E8E8]"
                               >
                                 <span>All Eyewear ({allSunglasses.length})</span>
                                 <span>↗</span>
@@ -1293,7 +1329,7 @@ export default function App() {
                                 onClick={() =>
                                   handleSelectCategoryFromNav('Sunglasses', 'Polarized Sunglasses')
                                 }
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Polarized ({polarizedList.length})</span>
                                 <span>↗</span>
@@ -1303,7 +1339,7 @@ export default function App() {
                                 onClick={() =>
                                   handleSelectCategoryFromNav('Sunglasses', 'Crystal Optical')
                                 }
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Crystal ({crystalList.length})</span>
                                 <span>↗</span>
@@ -1313,7 +1349,7 @@ export default function App() {
                                 onClick={() =>
                                   handleSelectCategoryFromNav('Sunglasses', 'Sport & Shield')
                                 }
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Sport Shields ({sportList.length})</span>
                                 <span>↗</span>
@@ -1381,16 +1417,16 @@ export default function App() {
                               <div className="lg:col-span-5 bg-[#121212] border border-white/15 flex flex-col overflow-hidden">
                                 <div
                                   onClick={() => handleOpenProduct(heroClassicProduct)}
-                                  className="relative w-full aspect-[3/4] sm:aspect-[4/4.6] lg:aspect-auto lg:flex-1 lg:min-h-[400px] bg-[#181818] overflow-hidden cursor-pointer group"
+                                  className="relative w-full aspect-[4/4.6] sm:aspect-[4/4.4] lg:aspect-auto lg:h-[73%] bg-[#181818] overflow-hidden cursor-pointer group"
                                 >
                                   <LuxuryImage
                                     src={rightImage}
                                     alt={heroClassicProduct.name}
-                                    className="w-full h-full lg:absolute lg:inset-0 object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                                    className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                                   />
                                 </div>
 
-                                <div className="shrink-0 p-4 sm:p-5 lg:p-6 flex flex-col justify-center gap-3.5">
+                                <div className="lg:h-[27%] p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-3">
                                   <div className="space-y-1">
                                     <div className="font-mono-tabular text-[10px] tracking-[0.18em] uppercase text-[#BDBDBD]">
                                       {heroClassicProduct.category}
@@ -1403,9 +1439,9 @@ export default function App() {
                                     </h3>
                                   </div>
 
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                                    <div className="flex items-baseline gap-2.5">
-                                      <span className="font-mono-tabular text-xl font-bold text-white">
+                                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                                    <div className="flex items-baseline gap-2">
+                                      <span className="font-mono-tabular text-lg sm:text-xl font-bold text-white">
                                         ₹
                                         {(
                                           heroClassicProduct.discountPriceINR ??
@@ -1418,7 +1454,7 @@ export default function App() {
                                         </span>
                                       )}
                                     </div>
-                                    <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                                    <div className="flex items-center gap-2 shrink-0">
                                       <button
                                         type="button"
                                         onClick={() => handleOpenProduct(heroClassicProduct)}
@@ -1517,11 +1553,11 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto font-mono-tabular text-[10px] sm:text-[11px] tracking-[0.13em] sm:tracking-[0.14em] uppercase pt-1 lg:pt-0">
+                            <div className="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto font-mono-tabular text-[11px] tracking-[0.14em] uppercase pt-1 lg:pt-0">
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Accessories')}
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
+                                className="px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
                               >
                                 <span>All Chains ({allAccessories.length})</span>
                                 <span>↗</span>
@@ -1535,7 +1571,7 @@ export default function App() {
                                     'Atelier Limited'
                                   )
                                 }
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Atelier Cross ({atelierChainsList.length})</span>
                                 <span>↗</span>
@@ -1549,7 +1585,7 @@ export default function App() {
                                     'Signature'
                                   )
                                 }
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Signature ({signatureChainsList.length})</span>
                                 <span>↗</span>
@@ -1563,7 +1599,7 @@ export default function App() {
                                     'New Arrivals'
                                   )
                                 }
-                                className="px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>New Drops ({newChainsList.length})</span>
                                 <span>↗</span>
@@ -1633,18 +1669,18 @@ export default function App() {
                               <div className="lg:col-span-5 bg-white border border-black/15 flex flex-col overflow-hidden">
                                 <div
                                   onClick={() => handleOpenProduct(featureStarProduct)}
-                                  className="relative w-full aspect-[3/4] sm:aspect-[4/4.6] lg:aspect-auto lg:flex-1 lg:min-h-[400px] bg-[#E8E8E5] overflow-hidden cursor-pointer group"
+                                  className="relative w-full aspect-[4/4.6] sm:aspect-[4/4.4] lg:aspect-auto lg:h-[73%] bg-[#E8E8E5] overflow-hidden cursor-pointer group"
                                 >
                                   <LuxuryImage
                                     src={rightImage}
                                     alt={featureStarProduct.name}
-                                    className={`w-full h-full lg:absolute lg:inset-0 object-cover object-center ${
+                                    className={`absolute inset-0 w-full h-full object-cover object-center ${
                                       isTrueColorAsset(rightImage) ? '' : 'grayscale contrast-125'
                                     } group-hover:scale-105 transition-transform duration-700`}
                                   />
                                 </div>
 
-                                <div className="shrink-0 p-4 sm:p-5 lg:p-6 flex flex-col justify-center gap-3.5">
+                                <div className="lg:h-[27%] p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-3">
                                   <div className="space-y-1">
                                     <div className="font-mono-tabular text-[10px] tracking-[0.18em] uppercase text-[#0B0B0B]/65">
                                       {featureStarProduct.category}
@@ -1657,9 +1693,9 @@ export default function App() {
                                     </h3>
                                   </div>
 
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                                    <div className="flex items-baseline gap-2.5">
-                                      <span className="font-mono-tabular text-xl font-bold text-[#0B0B0B]">
+                                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                                    <div className="flex items-baseline gap-2">
+                                      <span className="font-mono-tabular text-lg sm:text-xl font-bold text-[#0B0B0B]">
                                         ₹
                                         {(
                                           featureStarProduct.discountPriceINR ??
@@ -1672,7 +1708,7 @@ export default function App() {
                                         </span>
                                       )}
                                     </div>
-                                    <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                                    <div className="flex items-center gap-2 shrink-0">
                                       <button
                                         type="button"
                                         onClick={() => handleOpenProduct(featureStarProduct)}

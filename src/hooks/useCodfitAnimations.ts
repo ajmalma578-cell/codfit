@@ -333,7 +333,7 @@ export function useCodfitAnimations({
     return () => {
       ctx.revert();
     };
-  }, [rootRef, activeView, introFinished]);
+  }, [rootRef, activeView, introFinished, layoutKey]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

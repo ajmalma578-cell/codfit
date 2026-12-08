@@ -19,7 +19,7 @@ import {
   CODFIT_SUNGLASSES_IMAGES,
   INITIAL_COUPONS,
   INITIAL_PRODUCTS,
-} from '../data/catalog.ts';
+} from './seedData.ts';
 import {
   aboutContent,
   adminUsers,
@@ -52,6 +52,11 @@ const DB_PATH = path.join(DATA_DIR, 'codfit.db');
 
 let dbInstance: DatabaseSync | null = null;
 let pgSeeded = false;
+let publicContentCache: PublicContentPayload | null = null;
+
+export function invalidatePublicContentCache() {
+  publicContentCache = null;
+}
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -424,6 +429,12 @@ export async function initializeDatabaseEngine() {
   if (pgStatus.connected) {
     await ensurePostgresSeededFromLocal(sqlite);
   }
+  // Pre-warm public content cache for instant initial load
+  try {
+    await getPublicContent();
+  } catch {
+    // ignore pre-warm errors
+  }
   return getCurrentDatabaseStatus();
 }
 
@@ -530,6 +541,28 @@ async function ensurePostgresSeededFromLocal(sqlite: DatabaseSync) {
             isPrimary: i === 0,
             displayOrder: i + 1,
           });
+        }
+      }
+    } else {
+      // Ensure product reviews for Fazhan, Ajmal, and Shanavas are synced to PostgreSQL
+      const reviewTargetIds = ['cf-sg-001', 'cf-cl-004', 'cf-cl-007', 'cf-cl-008', 'cf-cl-011', 'cf-ac-006'];
+      for (const targetId of reviewTargetIds) {
+        const sqliteRow = sqlite
+          .prepare('SELECT * FROM cms_products WHERE id = ?')
+          .get(targetId) as unknown as RawCmsRow | undefined;
+        if (sqliteRow) {
+          const draft = JSON.parse(sqliteRow.draft_json) as Product;
+          const published = sqliteRow.published_json
+            ? (JSON.parse(sqliteRow.published_json) as Product)
+            : draft;
+          await pgDb
+            .update(products)
+            .set({
+              reviewsJson: draft.reviews || [],
+              draftJson: draft,
+              publishedJson: published,
+            })
+            .where(eq(products.id, targetId));
         }
       }
     }
@@ -1026,6 +1059,9 @@ export async function getAdminCmsState() {
 }
 
 export async function getPublicContent(): Promise<PublicContentPayload> {
+  if (publicContentCache) {
+    return publicContentCache;
+  }
   if (isPostgresActive()) {
     const pgDb = getPgDrizzle();
     if (pgDb) {
@@ -1108,7 +1144,7 @@ export async function getPublicContent(): Promise<PublicContentPayload> {
             status: 'published' as const,
           }));
 
-        return {
+        const payload: PublicContentPayload = {
           brand: CODFIT_BRAND,
           campaigns: pubCampaigns,
           products: pubProducts,
@@ -1117,6 +1153,8 @@ export async function getPublicContent(): Promise<PublicContentPayload> {
           collections: pubCollections,
           coupons: INITIAL_COUPONS,
         };
+        publicContentCache = payload;
+        return payload;
       } catch (err) {
         console.warn('[CODFIT Public Content] PostgreSQL query error, using fallback:', err);
       }
@@ -1198,7 +1236,7 @@ export async function getPublicContent(): Promise<PublicContentPayload> {
     status: 'published' as const,
   }));
 
-  return {
+  const fallbackPayload: PublicContentPayload = {
     brand: CODFIT_BRAND,
     campaigns: pubCampaigns,
     products: pubProducts,
@@ -1207,6 +1245,8 @@ export async function getPublicContent(): Promise<PublicContentPayload> {
     collections: pubCollections,
     coupons: INITIAL_COUPONS,
   };
+  publicContentCache = fallbackPayload;
+  return fallbackPayload;
 }
 
 async function syncSectionItemToPostgres(
@@ -1492,6 +1532,7 @@ export async function upsertSectionItem<
 
   const updatedRow = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as unknown as RawCmsRow;
   await syncSectionItemToPostgres(section, updatedRow);
+  invalidatePublicContentCache();
   return parseRowForAdmin<T>(updatedRow);
 }
 
@@ -1519,6 +1560,7 @@ export async function deleteSectionItem(section: CmsSectionName, id: string): Pr
     }
   }
 
+  invalidatePublicContentCache();
   return result.changes > 0;
 }
 
@@ -1552,6 +1594,7 @@ export async function reorderSectionItems(
     const updatedRow = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as unknown as RawCmsRow;
     await syncSectionItemToPostgres(section, updatedRow);
   }
+  invalidatePublicContentCache();
 }
 
 export async function publishSingleSectionItem(section: CmsSectionName, id: string) {
@@ -1571,6 +1614,7 @@ export async function publishSingleSectionItem(section: CmsSectionName, id: stri
   ).run(publishedJson, publishedJson, timestamp, id);
   const updated = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) as unknown as RawCmsRow;
   await syncSectionItemToPostgres(section, updated);
+  invalidatePublicContentCache();
   return parseRowForAdmin(updated);
 }
 
@@ -1650,6 +1694,7 @@ export async function updateAboutCms(
   }
 
   const updated = db.prepare('SELECT * FROM cms_about WHERE id = ?').get('about-main') as unknown as RawCmsRow;
+  invalidatePublicContentCache();
   return parseRowForAdmin<CmsAbout>(updated);
 }
 
@@ -1689,6 +1734,7 @@ export async function publishAllDrafts(): Promise<void> {
     const obj = JSON.parse(aboutRow.draft_json) as CmsAbout;
     await updateAboutCms(obj, 'publish');
   }
+  invalidatePublicContentCache();
 }
 
 export async function addProductReviewInDb(
@@ -1734,6 +1780,7 @@ export async function addProductReviewInDb(
     .prepare('SELECT * FROM cms_products WHERE id = ?')
     .get(productId) as unknown as RawCmsRow;
   await syncSectionItemToPostgres('products', updatedRow);
+  invalidatePublicContentCache();
 
   return createdReview;
 }
