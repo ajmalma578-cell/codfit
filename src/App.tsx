@@ -43,62 +43,15 @@ import {
 } from './components/MotionPrimitives.tsx';
 import { CrewTestimonialsSection } from './components/CrewTestimonialsSection.tsx';
 import { useCodfitAnimations } from './hooks/useCodfitAnimations.ts';
-
-const FALLBACK_BRAND: CmsBrandInfo = {
-  name: 'CODFIT',
-  handle: '@codfit._',
-  instagramUrl: 'https://www.instagram.com/codfit._?jplx=dHFmcXduMGtxZ3o1',
-  logoPath: '/assets/aistudio/image_302c79a8.png',
-  tagline: 'STYLE IS AN ATTITUDE · CONTEMPORARY MENSWEAR & LUXURY ACCESSORIES',
-};
-
-const DEFAULT_CAMPAIGNS: CmsCampaign[] = [
-  {
-    id: 'camp-01',
-    title: 'CODFIT CONTEMPORARY MENSWEAR',
-    eyebrow: 'FW/2026 NEW COLLECTION',
-    description:
-      'Transit Series Drop 01 — signature shirts, graphic tees, Italian-cut eyewear, and 316L steel hardware.',
-    bannerImage: '/assets/aistudio/image_d4d493e7.png',
-    ctaText: 'EXPLORE DROP 01',
-    targetSection: 'shirts-tees-drop-section',
-    displayOrder: 1,
-    visible: true,
-    status: 'published',
-  },
-];
-
-const EMPTY_ABOUT: CmsAbout = {
-  id: 'about-main',
-  eyebrow: 'BRAND STORY · @codfit._',
-  heading: 'STYLE IS MORE THAN WHAT YOU WEAR.',
-  paragraphs: [
-    'Made for the streets, built for everyday expression.',
-    'At CODFIT, we bring together modern streetwear, relaxed silhouettes and bold designs. From oversized graphic tees to statement shirts and baggy denim, every fit is made to express your individuality.',
-  ],
-  metaItems: [
-    { label: 'STYLE', value: 'Street Culture' },
-    { label: 'FIT', value: 'Relaxed & Oversized' },
-    { label: 'COLLECTION', value: 'Tees + Shirts + Denim' },
-  ],
-  ctaText: 'INSPECT LOOK',
-  caption: 'LOOKBOOK — CODFIT STREET ARCHIVE & RB0502S POLARIZED (@codfit._)',
-  images: [
-    {
-      id: 'abt-img-1',
-      url: '/assets/aistudio/image_8c051f5c.png',
-      caption: 'CODFIT Streetwear Lookbook',
-      displayOrder: 1,
-    },
-    {
-      id: 'abt-img-2',
-      url: '/assets/aistudio/942014637_18111974315271782_6542243172685268553_n._817e82c3.jpg',
-      caption: 'CODFIT RB0502S Jet Black Polarized Sunglasses',
-      displayOrder: 2,
-    },
-  ],
-  status: 'published',
-};
+import {
+  CODFIT_BRAND,
+  INITIAL_ABOUT,
+  INITIAL_CAMPAIGNS,
+  INITIAL_COLLECTIONS,
+  INITIAL_COUPONS,
+  INITIAL_LOOKBOOK,
+  INITIAL_PRODUCTS,
+} from './db/seedData.ts';
 
 const DEFAULT_CLIENT_PROFILE: CustomerProfile = {
   id: 'cust-01',
@@ -152,15 +105,16 @@ export default function App() {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
-  // Dynamic Storefront CMS Content fetched from backend database API
-  const [brand, setBrand] = useState<CmsBrandInfo>(FALLBACK_BRAND);
-  const [campaigns, setCampaigns] = useState<CmsCampaign[]>(DEFAULT_CAMPAIGNS);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [lookbookEntries, setLookbookEntries] = useState<CmsLookbookEntry[]>([]);
-  const [aboutContent, setAboutContent] = useState<CmsAbout>(EMPTY_ABOUT);
-  const [collections, setCollections] = useState<CmsCollection[]>([]);
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [contentLoaded, setContentLoaded] = useState(false);
+  // Dynamic Storefront CMS Content with bundled fallback seed so all 3 drop sections,
+  // lookbook, and 31 products render immediately on static GitHub deployments and before API returns
+  const [brand, setBrand] = useState<CmsBrandInfo>(CODFIT_BRAND);
+  const [campaigns, setCampaigns] = useState<CmsCampaign[]>(INITIAL_CAMPAIGNS);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [lookbookEntries, setLookbookEntries] = useState<CmsLookbookEntry[]>(INITIAL_LOOKBOOK);
+  const [aboutContent, setAboutContent] = useState<CmsAbout>(INITIAL_ABOUT);
+  const [collections, setCollections] = useState<CmsCollection[]>(INITIAL_COLLECTIONS);
+  const [coupons, setCoupons] = useState<Coupon[]>(INITIAL_COUPONS);
+  const [contentLoaded, setContentLoaded] = useState(true);
 
   // Client interactive state
   const [orders, setOrders] = useState<Order[]>([]);
@@ -193,14 +147,39 @@ export default function App() {
     try {
       const res = await fetch('/api/public/content');
       if (!res.ok) return;
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) return;
       const data = (await res.json()) as PublicContentPayload;
-      if (data.brand) setBrand(data.brand);
-      setCampaigns(Array.isArray(data.campaigns) ? data.campaigns : []);
-      setProducts(Array.isArray(data.products) ? data.products : []);
-      setLookbookEntries(Array.isArray(data.lookbook) ? data.lookbook : []);
-      if (data.about) setAboutContent(data.about);
-      setCollections(Array.isArray(data.collections) ? data.collections : []);
-      setCoupons(Array.isArray(data.coupons) ? data.coupons : []);
+      if (data.brand && data.brand.name) setBrand(data.brand);
+      if (Array.isArray(data.campaigns) && data.campaigns.length > 0) {
+        setCampaigns(data.campaigns);
+      }
+      if (Array.isArray(data.products) && data.products.length > 0) {
+        setProducts(data.products);
+      }
+      if (Array.isArray(data.lookbook) && data.lookbook.length > 0) {
+        setLookbookEntries(data.lookbook);
+      }
+      if (data.about && data.about.heading) {
+        setAboutContent(data.about);
+      }
+      if (Array.isArray(data.collections) && data.collections.length > 0) {
+        // Ensure all 3 core collection drop sections remain present
+        const mergedCollections = [...data.collections];
+        for (const fallbackCol of INITIAL_COLLECTIONS) {
+          const exists = mergedCollections.some(
+            (c) => c.id === fallbackCol.id || c.departmentLink === fallbackCol.departmentLink
+          );
+          if (!exists) {
+            mergedCollections.push(fallbackCol);
+          }
+        }
+        mergedCollections.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+        setCollections(mergedCollections);
+      }
+      if (Array.isArray(data.coupons) && data.coupons.length > 0) {
+        setCoupons(data.coupons);
+      }
       setContentLoaded(true);
     } catch {
       setContentLoaded(true);

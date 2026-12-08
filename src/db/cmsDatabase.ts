@@ -17,7 +17,11 @@ import {
   CODFIT_BRAND,
   CODFIT_SHIRTS_TEES_IMAGES,
   CODFIT_SUNGLASSES_IMAGES,
+  INITIAL_ABOUT,
+  INITIAL_CAMPAIGNS,
+  INITIAL_COLLECTIONS,
   INITIAL_COUPONS,
+  INITIAL_LOOKBOOK,
   INITIAL_PRODUCTS,
 } from './seedData.ts';
 import {
@@ -1146,11 +1150,11 @@ export async function getPublicContent(): Promise<PublicContentPayload> {
 
         const payload: PublicContentPayload = {
           brand: CODFIT_BRAND,
-          campaigns: pubCampaigns,
-          products: pubProducts,
-          lookbook: pubLookbook,
-          about: pubAbout,
-          collections: pubCollections,
+          campaigns: pubCampaigns.length > 0 ? pubCampaigns : INITIAL_CAMPAIGNS,
+          products: pubProducts.length > 0 ? pubProducts : INITIAL_PRODUCTS,
+          lookbook: pubLookbook.length > 0 ? pubLookbook : INITIAL_LOOKBOOK,
+          about: pubAbout.paragraphs.length > 0 ? pubAbout : INITIAL_ABOUT,
+          collections: pubCollections.length > 0 ? pubCollections : INITIAL_COLLECTIONS,
           coupons: INITIAL_COUPONS,
         };
         publicContentCache = payload;
@@ -1238,11 +1242,11 @@ export async function getPublicContent(): Promise<PublicContentPayload> {
 
   const fallbackPayload: PublicContentPayload = {
     brand: CODFIT_BRAND,
-    campaigns: pubCampaigns,
-    products: pubProducts,
-    lookbook: pubLookbook,
-    about: pubAbout,
-    collections: pubCollections,
+    campaigns: pubCampaigns.length > 0 ? pubCampaigns : INITIAL_CAMPAIGNS,
+    products: pubProducts.length > 0 ? pubProducts : INITIAL_PRODUCTS,
+    lookbook: pubLookbook.length > 0 ? pubLookbook : INITIAL_LOOKBOOK,
+    about: pubAbout.paragraphs.length > 0 ? pubAbout : INITIAL_ABOUT,
+    collections: pubCollections.length > 0 ? pubCollections : INITIAL_COLLECTIONS,
     coupons: INITIAL_COUPONS,
   };
   publicContentCache = fallbackPayload;

@@ -1,4 +1,12 @@
-import { CmsBrandInfo, Coupon, Product } from "../types.ts";
+import {
+  CmsAbout,
+  CmsBrandInfo,
+  CmsCampaign,
+  CmsCollection,
+  CmsLookbookEntry,
+  Coupon,
+  Product,
+} from "../types.ts";
 
 export const CODFIT_BRAND: CmsBrandInfo = {
   name: "CODFIT",
@@ -1638,3 +1646,199 @@ export const INITIAL_PRODUCTS: Product[] = [
     "updatedAt": "2026-12-07T08:47:27.808Z"
   }
 ];
+
+export const INITIAL_CAMPAIGNS: CmsCampaign[] = [
+  {
+    id: "camp-01",
+    title: "CODFIT CONTEMPORARY MENSWEAR",
+    eyebrow: "FW/2026 NEW COLLECTION",
+    description:
+      "Transit Series Drop 01 — signature shirts, graphic tees, Italian-cut eyewear, and 316L steel hardware.",
+    bannerImage: "/assets/aistudio/image_d4d493e7.png",
+    ctaText: "EXPLORE DROP 01",
+    targetSection: "shirts-tees-drop-section",
+    displayOrder: 1,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+];
+
+export const INITIAL_COLLECTIONS: CmsCollection[] = [
+  {
+    id: "col-shirts-tees",
+    name: "SHIRTS & TEES DROP.",
+    eyebrow: "CODFIT APPAREL ARCHIVE · @codfit._",
+    description:
+      "Star-splatter woven button-down shirts and heavyweight boutique graphic long-sleeve tees in true garment color — from boxy washed jerseys to tailored heritage checks.",
+    coverImage: CODFIT_SHIRTS_TEES_IMAGES.minimalistPlaidLookbook,
+    images: [
+      CODFIT_SHIRTS_TEES_IMAGES.minimalistPlaidLookbook,
+      CODFIT_SHIRTS_TEES_IMAGES.navyStarPlaid,
+      CODFIT_SHIRTS_TEES_IMAGES.tarotEyeletTee,
+    ],
+    departmentLink: "Clothing",
+    displayOrder: 1,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+  {
+    id: "col-sunglasses",
+    name: "SUNGLASSES DROP.",
+    eyebrow: "CODFIT EYEWEAR ARCHIVE · @codfit._",
+    description:
+      "Italian-cut RB0502S 48□23-142 acetate in polarized & translucent crystal colorways alongside our flagship Y2K wraparound speed shields — captured in true finish.",
+    coverImage: CODFIT_SUNGLASSES_IMAGES.sportShieldWall,
+    images: [
+      CODFIT_SUNGLASSES_IMAGES.sportShieldWall,
+      CODFIT_SUNGLASSES_IMAGES.jetBlackPolarized,
+      CODFIT_SUNGLASSES_IMAGES.emeraldCrystal,
+    ],
+    departmentLink: "Sunglasses",
+    displayOrder: 2,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+  {
+    id: "col-accessories",
+    name: "ACCESSORIES DROP.",
+    eyebrow: "CODFIT 316L STEEL CHAINS & PENDANTS · @codfit._",
+    description:
+      "Anti-tarnish 316L steel snake chains, Pavé & Ruby Gothic Crosses, Emerald 4-Point Stars, and Mother-of-Pearl medallions.",
+    coverImage: CODFIT_ACCESSORIES_IMAGES.paveCrossPendant,
+    images: [
+      CODFIT_ACCESSORIES_IMAGES.paveCrossPendant,
+      CODFIT_ACCESSORIES_IMAGES.emeraldStarPendant,
+      CODFIT_ACCESSORIES_IMAGES.rubyCrossPendant,
+    ],
+    departmentLink: "Accessories",
+    displayOrder: 3,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+];
+
+export const INITIAL_LOOKBOOK: CmsLookbookEntry[] = [
+  {
+    id: "lb-01",
+    title: "CODFIT Heritage Check & Star Plaid Shirts",
+    description:
+      "Brushed yarn-dyed flannel and star-splatter plaid shirts in urban transit rotation.",
+    tag: "SHIRTING ARCHIVE",
+    images: [
+      CODFIT_SHIRTS_TEES_IMAGES.minimalistPlaidLookbook,
+      CODFIT_SHIRTS_TEES_IMAGES.espressoStarPlaid,
+      CODFIT_SHIRTS_TEES_IMAGES.navyStarPlaid,
+    ],
+    linkedProductId: "cf-cl-008",
+    displayOrder: 1,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+  {
+    id: "lb-02",
+    title: "CODFIT Graphic Long-Sleeve Streetwear Archive",
+    description:
+      "Heavyweight 420 GSM acid-wash and motorsport graphic jerseys with grommet detailing.",
+    tag: "GRAPHIC TEES",
+    images: [
+      CODFIT_SHIRTS_TEES_IMAGES.firstTailor888Tee,
+      CODFIT_SHIRTS_TEES_IMAGES.tarotEyeletTee,
+      CODFIT_SHIRTS_TEES_IMAGES.burgundyCultTee,
+    ],
+    linkedProductId: "cf-cl-010",
+    displayOrder: 2,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+  {
+    id: "lb-03",
+    title: "CODFIT RB0502S Polarized & Velocity Y2K Speed Shields",
+    description:
+      "Italian-cut polarized acetate eyewear alongside curved iridescent UV400 shields.",
+    tag: "EYEWEAR DROP",
+    images: [
+      CODFIT_SUNGLASSES_IMAGES.sportShieldWall,
+      CODFIT_SUNGLASSES_IMAGES.yellowNightPolarized,
+      CODFIT_SUNGLASSES_IMAGES.emeraldCrystal,
+    ],
+    linkedProductId: "cf-sg-005",
+    displayOrder: 3,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+  {
+    id: "lb-04",
+    title: "CODFIT Contrast-Stitch & Box Graphic Tees",
+    description:
+      "Drop-shoulder contrast flatlock knitwear engineered for layered city silhouettes.",
+    tag: "NIGHT ROTATION",
+    images: [
+      CODFIT_SHIRTS_TEES_IMAGES.dirtTheoryBlackTee,
+      CODFIT_SHIRTS_TEES_IMAGES.raveLilacTee,
+      CODFIT_SHIRTS_TEES_IMAGES.navyLoveRageTee,
+    ],
+    linkedProductId: "cf-cl-014",
+    displayOrder: 4,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+  {
+    id: "lb-05",
+    title: "CODFIT 316L Chains & Gothic Pendant Hardware",
+    description:
+      "Anti-tarnish 316L stainless snake chains topped with pavé & emerald sculpted pendants.",
+    tag: "316L HARDWARE",
+    images: [
+      CODFIT_ACCESSORIES_IMAGES.paveCrossPendant,
+      CODFIT_ACCESSORIES_IMAGES.emeraldStarPendant,
+      CODFIT_ACCESSORIES_IMAGES.rubyCrossPendant,
+    ],
+    linkedProductId: "cf-ac-006",
+    displayOrder: 5,
+    visible: true,
+    status: "published",
+    updatedAt: "2026-12-07T08:47:27.808Z",
+  },
+];
+
+export const INITIAL_ABOUT: CmsAbout = {
+  id: "about-main",
+  eyebrow: "BRAND STORY · @codfit._",
+  heading: "STYLE IS MORE THAN WHAT YOU WEAR.",
+  paragraphs: [
+    "Made for the streets, built for everyday expression.",
+    "At CODFIT, we bring together modern streetwear, relaxed silhouettes and bold designs. From oversized graphic tees to statement shirts and baggy denim, every fit is made to express your individuality.",
+  ],
+  metaItems: [
+    { label: "STYLE", value: "Street Culture" },
+    { label: "FIT", value: "Relaxed & Oversized" },
+    { label: "COLLECTION", value: "Tees + Shirts + Denim" },
+  ],
+  ctaText: "INSPECT LOOK",
+  caption: "LOOKBOOK — CODFIT STREET ARCHIVE & RB0502S POLARIZED (@codfit._)",
+  images: [
+    {
+      id: "abt-img-1",
+      url: "/assets/aistudio/image_8c051f5c.png",
+      caption: "CODFIT Streetwear Lookbook",
+      displayOrder: 1,
+    },
+    {
+      id: "abt-img-2",
+      url: CODFIT_SUNGLASSES_IMAGES.jetBlackPolarized,
+      caption: "CODFIT RB0502S Jet Black Polarized Sunglasses",
+      displayOrder: 2,
+    },
+  ],
+  status: "published",
+  updatedAt: "2026-12-07T08:47:27.808Z",
+};
+

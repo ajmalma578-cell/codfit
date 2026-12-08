@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Diamond } from 'lucide-react';
 
 interface LuxuryImageProps {
@@ -14,9 +14,17 @@ export const LuxuryImage: React.FC<LuxuryImageProps> = ({
   className = '',
   aspectClassName = '',
 }) => {
+  const [currentSrc, setCurrentSrc] = useState(src);
+  const [triedRelative, setTriedRelative] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  if (hasError || !src) {
+  useEffect(() => {
+    setCurrentSrc(src);
+    setTriedRelative(false);
+    setHasError(false);
+  }, [src]);
+
+  if (hasError || !currentSrc) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-b from-[#181818] to-[#0B0B0B] border border-white/10 p-6 text-center ${aspectClassName} ${className}`}
@@ -32,11 +40,18 @@ export const LuxuryImage: React.FC<LuxuryImageProps> = ({
 
   return (
     <img
-      src={src}
+      src={currentSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       loading="lazy"
-      onError={() => setHasError(true)}
+      onError={() => {
+        if (!triedRelative && currentSrc.startsWith('/')) {
+          setTriedRelative(true);
+          setCurrentSrc(currentSrc.replace(/^\//, ''));
+          return;
+        }
+        setHasError(true);
+      }}
       className={`${className}`}
     />
   );
