@@ -1083,11 +1083,11 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto font-mono-tabular text-[11px] tracking-[0.15em] uppercase pt-1 lg:pt-0">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto font-mono-tabular text-[10px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.15em] uppercase pt-1 lg:pt-0">
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Clothing')}
-                                className="px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors inline-flex items-center justify-between gap-3 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
+                                className="col-span-2 sm:w-auto w-full px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors flex sm:inline-flex items-center justify-between gap-3 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
                               >
                                 <span>All Shirts &amp; Tees ({allShirtsTees.length})</span>
                                 <span>↗</span>
@@ -1095,7 +1095,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Clothing', 'Shirts')}
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Plaid Shirts ({shirtsList.length})</span>
                                 <span>↗</span>
@@ -1103,7 +1103,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Clothing', 'T-Shirts')}
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Graphic Tees ({teesList.length})</span>
                                 <span>↗</span>
@@ -1195,7 +1195,7 @@ export default function App() {
                                     </h3>
                                   </div>
 
-                                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-black/10">
                                     <div className="flex items-baseline gap-2">
                                       <span className="font-mono-tabular text-lg sm:text-xl font-bold text-[#0B0B0B]">
                                         ₹
@@ -1315,11 +1315,11 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto font-mono-tabular text-[11px] tracking-[0.15em] uppercase pt-1 lg:pt-0">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto font-mono-tabular text-[10px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.15em] uppercase pt-1 lg:pt-0">
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Sunglasses')}
-                                className="px-4 py-3 sm:py-2.5 border bg-white text-[#0B0B0B] border-white font-semibold transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#E8E8E8]"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-white text-[#0B0B0B] border-white font-semibold transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#E8E8E8]"
                               >
                                 <span>All Eyewear ({allSunglasses.length})</span>
                                 <span>↗</span>
@@ -1329,7 +1329,7 @@ export default function App() {
                                 onClick={() =>
                                   handleSelectCategoryFromNav('Sunglasses', 'Polarized Sunglasses')
                                 }
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Polarized ({polarizedList.length})</span>
                                 <span>↗</span>
@@ -1339,7 +1339,7 @@ export default function App() {
                                 onClick={() =>
                                   handleSelectCategoryFromNav('Sunglasses', 'Crystal Optical')
                                 }
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Crystal ({crystalList.length})</span>
                                 <span>↗</span>
@@ -1349,7 +1349,7 @@ export default function App() {
                                 onClick={() =>
                                   handleSelectCategoryFromNav('Sunglasses', 'Sport & Shield')
                                 }
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#BDBDBD] border-white/25 hover:border-white hover:text-white transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Sport Shields ({sportList.length})</span>
                                 <span>↗</span>
@@ -1439,7 +1439,7 @@ export default function App() {
                                     </h3>
                                   </div>
 
-                                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
                                     <div className="flex items-baseline gap-2">
                                       <span className="font-mono-tabular text-lg sm:text-xl font-bold text-white">
                                         ₹
@@ -1553,11 +1553,11 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto font-mono-tabular text-[11px] tracking-[0.14em] uppercase pt-1 lg:pt-0">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto font-mono-tabular text-[10px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.14em] uppercase pt-1 lg:pt-0">
                               <button
                                 type="button"
                                 onClick={() => handleSelectCategoryFromNav('Accessories')}
-                                className="px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-[#0B0B0B] text-white border-[#0B0B0B] font-semibold transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:bg-black/85"
                               >
                                 <span>All Chains ({allAccessories.length})</span>
                                 <span>↗</span>
@@ -1571,7 +1571,7 @@ export default function App() {
                                     'Atelier Limited'
                                   )
                                 }
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Atelier Cross ({atelierChainsList.length})</span>
                                 <span>↗</span>
@@ -1585,7 +1585,7 @@ export default function App() {
                                     'Signature'
                                   )
                                 }
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>Signature ({signatureChainsList.length})</span>
                                 <span>↗</span>
@@ -1599,7 +1599,7 @@ export default function App() {
                                     'New Arrivals'
                                   )
                                 }
-                                className="px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors inline-flex items-center justify-between gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="w-full sm:w-auto px-3.5 sm:px-4 py-3 sm:py-2.5 border bg-transparent text-[#0B0B0B]/85 border-black/25 hover:border-[#0B0B0B] hover:text-[#0B0B0B] transition-colors flex sm:inline-flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>New Drops ({newChainsList.length})</span>
                                 <span>↗</span>
@@ -1693,7 +1693,7 @@ export default function App() {
                                     </h3>
                                   </div>
 
-                                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-black/10">
                                     <div className="flex items-baseline gap-2">
                                       <span className="font-mono-tabular text-lg sm:text-xl font-bold text-[#0B0B0B]">
                                         ₹
